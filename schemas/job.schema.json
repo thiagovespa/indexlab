@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Environment": {
+      "additionalProperties": false,
+      "properties": {
+        "cpu_model": {
+          "title": "Cpu Model",
+          "type": "string"
+        },
+        "memory_bytes": {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "title": "Memory Bytes",
+          "type": "integer"
+        },
+        "governor": {
+          "title": "Governor",
+          "type": "string"
+        },
+        "transparent_huge_pages": {
+          "title": "Transparent Huge Pages",
+          "type": "string"
+        },
+        "kernel": {
+          "title": "Kernel",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cpu_model",
+        "memory_bytes",
+        "governor",
+        "transparent_huge_pages",
+        "kernel"
+      ],
+      "title": "Environment",
+      "type": "object"
+    },
+    "IndexIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "implementation": {
+          "enum": [
+            "indexlab",
+            "original"
+          ],
+          "title": "Implementation",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        },
+        "source_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "implementation",
+        "source_sha256",
+        "params"
+      ],
+      "title": "IndexIdentity",
+      "type": "object"
+    },
+    "JobParam": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "title": "JobParam",
+      "type": "object"
+    },
+    "JobQuerySet": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "path"
+      ],
+      "title": "JobQuerySet",
+      "type": "object"
+    },
+    "Origin": {
+      "additionalProperties": false,
+      "properties": {
+        "indexlab_version": {
+          "title": "Indexlab Version",
+          "type": "string"
+        },
+        "dataset": {
+          "$ref": "#/$defs/VersionedFile"
+        },
+        "query_sets": {
+          "items": {
+            "$ref": "#/$defs/VersionedFile"
+          },
+          "title": "Query Sets",
+          "type": "array"
+        },
+        "compiler": {
+          "title": "Compiler",
+          "type": "string"
+        },
+        "compiler_flags": {
+          "title": "Compiler Flags",
+          "type": "string"
+        },
+        "environment": {
+          "$ref": "#/$defs/Environment"
+        },
+        "started_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+          "title": "Started At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "indexlab_version",
+        "dataset",
+        "query_sets",
+        "compiler",
+        "compiler_flags",
+        "environment",
+        "started_at"
+      ],
+      "title": "Origin",
+      "type": "object"
+    },
+    "VersionedFile": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "sha256"
+      ],
+      "title": "VersionedFile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "plugin_path": {
+      "title": "Plugin Path",
+      "type": "string"
+    },
+    "dataset_path": {
+      "title": "Dataset Path",
+      "type": "string"
+    },
+    "dataset_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Dataset Sha256",
+      "type": "string"
+    },
+    "query_sets": {
+      "items": {
+        "$ref": "#/$defs/JobQuerySet"
+      },
+      "title": "Query Sets",
+      "type": "array"
+    },
+    "index": {
+      "$ref": "#/$defs/IndexIdentity"
+    },
+    "memory_limit_bytes": {
+      "maximum": 18446744073709551615,
+      "minimum": 0,
+      "title": "Memory Limit Bytes",
+      "type": "integer"
+    },
+    "variant": {
+      "enum": [
+        "timed",
+        "counted"
+      ],
+      "title": "Variant",
+      "type": "string"
+    },
+    "params": {
+      "items": {
+        "$ref": "#/$defs/JobParam"
+      },
+      "title": "Params",
+      "type": "array"
+    },
+    "repeats": {
+      "maximum": 9223372036854775807,
+      "minimum": 1,
+      "title": "Repeats",
+      "type": "integer"
+    },
+    "warmup_passes": {
+      "maximum": 18446744073709551615,
+      "minimum": 0,
+      "title": "Warmup Passes",
+      "type": "integer"
+    },
+    "cpu": {
+      "title": "Cpu",
+      "type": "integer"
+    },
+    "result_path": {
+      "title": "Result Path",
+      "type": "string"
+    },
+    "origin": {
+      "$ref": "#/$defs/Origin"
+    }
+  },
+  "required": [
+    "plugin_path",
+    "dataset_path",
+    "dataset_sha256",
+    "query_sets",
+    "index",
+    "memory_limit_bytes",
+    "variant",
+    "params",
+    "repeats",
+    "warmup_passes",
+    "cpu",
+    "result_path",
+    "origin"
+  ],
+  "title": "Job",
+  "type": "object"
+}

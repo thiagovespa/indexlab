@@ -1,0 +1,87 @@
+"""The catalog of datasets and query sets, and the files behind it."""
+
+import hashlib
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+from indexlab import resources
+from indexlab.errors import IndexlabError
+from indexlab.models import (
+    Catalog,
+    CatalogDataset,
+    CatalogQuerySet,
+    DatasetEntry,
+    VersionedFile,
+    load_toml,
+)
+
+
+@dataclass(frozen=True)
+class QuerySetFile:
+    entry: CatalogQuerySet
+    path: Path
+
+
+@dataclass(frozen=True)
+class Dataset:
+    """A dataset whose files match the checksums of the catalog."""
+
+    entry: CatalogDataset
+    path: Path
+    query_sets: list[QuerySetFile]
+
+
+def load_catalog() -> Catalog:
+    return load_toml(Catalog, resources.root() / "catalog" / "catalog.toml")
+
+
+def dataset_folder(name: str) -> Path:
+    """Datasets that ship with IndexLab live beside the catalog."""
+    return resources.root() / "catalog" / name
+
+
+def versioned(entry: CatalogDataset | CatalogQuerySet) -> VersionedFile:
+    return VersionedFile(name=entry.name, version=entry.version, sha256=entry.sha256)
+
+
+def file_sha256(path: Path) -> str:
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def open_dataset(wanted: DatasetEntry) -> Dataset:
+    catalog = load_catalog()
+    entry = _find(catalog.dataset, "dataset", wanted.name, wanted.version)
+    folder = dataset_folder(entry.name)
+    path = _verified(folder / "keys.bin", entry.sha256)
+    of_dataset = [q for q in catalog.query_set if q.dataset == entry.name]
+    query_sets = []
+    for ref in wanted.query_sets:
+        found = _find(of_dataset, f"query set of {entry.name}", ref.name, ref.version)
+        query_sets.append(
+            QuerySetFile(found, _verified(folder / f"{found.name}.bin", found.sha256))
+        )
+    return Dataset(entry, path, query_sets)
+
+
+def generate_query_set(generator: Path, entry: CatalogQuerySet, keys: Path, out: Path) -> None:
+    command = [generator, "query-set", keys, entry.kind, entry.count, entry.seed]
+    command += [entry.max_matches, entry.range_width or 1, out]
+    subprocess.run([str(part) for part in command], check=True)
+
+
+def _find(entries, what: str, name: str, version: str):
+    for entry in entries:
+        if (entry.name, entry.version) == (name, version):
+            return entry
+    known = ", ".join(f"{entry.name} version {entry.version}" for entry in entries)
+    raise IndexlabError(f"no {what} named {name}, version {version}. The catalog has: {known}")
+
+
+def _verified(path: Path, sha256: str) -> Path:
+    if not path.is_file():
+        raise IndexlabError(f"missing data file {path}")
+    if file_sha256(path) != sha256:
+        raise IndexlabError(f"{path} does not match the checksum of the catalog")
+    return path

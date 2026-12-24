@@ -82,3 +82,4 @@ Verify: One experiment prints a row with the right outcome for a crashing, a han
 ## Notes
 
 - Decision: 2026-12-24, the plain C index is the proof in code that the interface serves an index without the SDK, as a Python adapter needs.
+- Story 1 stops the run on any problem but a wrong answer (IndexlabError in measure.py, _run_process). Turn those into outcomes there; the job already carries memory_limit_bytes, and the runner does not apply it yet.

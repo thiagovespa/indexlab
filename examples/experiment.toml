@@ -1,0 +1,21 @@
+schema_version = 1
+name = "first_comparison"
+
+[[dataset]]
+name = "small_65536"
+version = "1"
+query_sets = [
+  { name = "point_20k", version = "1" },
+  { name = "range_10k", version = "1" },
+]
+
+[[index]]
+name = "binary_search"
+
+[[index]]
+name = "my_index"
+sources = ["my_index.cpp"]
+
+[[index]]
+name = "broken_index"
+sources = ["broken_index.cpp"]

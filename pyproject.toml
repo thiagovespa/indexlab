@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling>=1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "indexlab"
+version = "0.1.0.dev0"
+description = "Measures indexes over sorted keys, and checks every answer they give"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "third_party/nlohmann/LICENSE.MIT"]
+requires-python = ">=3.12"
+dependencies = [
+  "click>=8.5.1,<9",
+  "cmake>=4.5.1,<5",
+  "ninja>=1.13.2,<2",
+  "pydantic>=2.14.4,<3",
+]
+
+[project.scripts]
+indexlab = "indexlab.cli:main"
+
+[dependency-groups]
+dev = ["hatchling>=1.33.0", "jsonschema>=4.25", "pytest>=9.2.0", "pytest-xdist>=3.8", "ruff>=0.14"]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+  "baselines", "catalog", "docs", "examples", "include", "native",
+  "python", "schemas", "scripts", "tests", "third_party",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["python/indexlab"]
+
+# Native code ships as source. resources.py finds it here, or in the repository.
+[tool.hatch.build.targets.wheel.force-include]
+"baselines" = "indexlab/resources/baselines"
+"catalog" = "indexlab/resources/catalog"
+"include" = "indexlab/resources/include"
+"native/CMakeLists.txt" = "indexlab/resources/native/CMakeLists.txt"
+"native/common" = "indexlab/resources/native/common"
+"native/generators" = "indexlab/resources/native/generators"
+"native/plugin" = "indexlab/resources/native/plugin"
+"native/runner" = "indexlab/resources/native/runner"
+"schemas" = "indexlab/resources/schemas"
+"third_party/nlohmann" = "indexlab/resources/third_party/nlohmann"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
+
+[tool.ruff]
+line-length = 100

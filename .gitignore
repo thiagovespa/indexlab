@@ -7,3 +7,11 @@ skills-lock.json
 # BMAD run internals (process memory / audit trail / scratch)
 _bmad-output/**/.memlog.md
 _bmad-output/test-artifacts/
+
+# Python and local runs
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+/runs/

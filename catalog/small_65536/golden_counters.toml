@@ -1,0 +1,9 @@
+# Totals per query set of every shipped baseline. They are the same with every
+# compiler, and can be checked by hand.
+
+# 65,536 = 2^16 keys, so one search makes 16 + 1 = 17 comparisons.
+# Points: 20,000 x 17. Ranges: 10,000 x 2 x 17, less 17 for each of the 6 ranges
+# that end at the largest 64-bit key and need one search only.
+[binary_search]
+point_20k = { key_comparisons = 340000 }
+range_10k = { key_comparisons = 339898 }

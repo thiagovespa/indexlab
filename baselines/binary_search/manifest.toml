@@ -1,0 +1,2 @@
+sources = ["binary_search.cpp"]
+counters = true

@@ -1,0 +1,606 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Environment": {
+      "additionalProperties": false,
+      "properties": {
+        "cpu_model": {
+          "title": "Cpu Model",
+          "type": "string"
+        },
+        "memory_bytes": {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "title": "Memory Bytes",
+          "type": "integer"
+        },
+        "governor": {
+          "title": "Governor",
+          "type": "string"
+        },
+        "transparent_huge_pages": {
+          "title": "Transparent Huge Pages",
+          "type": "string"
+        },
+        "kernel": {
+          "title": "Kernel",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cpu_model",
+        "memory_bytes",
+        "governor",
+        "transparent_huge_pages",
+        "kernel"
+      ],
+      "title": "Environment",
+      "type": "object"
+    },
+    "FailingQuery": {
+      "additionalProperties": false,
+      "properties": {
+        "query_set": {
+          "title": "Query Set",
+          "type": "string"
+        },
+        "query_index": {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "title": "Query Index",
+          "type": "integer"
+        },
+        "query": {
+          "items": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Query",
+          "type": "array"
+        },
+        "expected": {
+          "items": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Expected",
+          "type": "array"
+        },
+        "actual": {
+          "items": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Actual",
+          "type": "array"
+        }
+      },
+      "required": [
+        "query_set",
+        "query_index",
+        "query",
+        "expected",
+        "actual"
+      ],
+      "title": "FailingQuery",
+      "type": "object"
+    },
+    "IndexIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "implementation": {
+          "enum": [
+            "indexlab",
+            "original"
+          ],
+          "title": "Implementation",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        },
+        "source_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "implementation",
+        "source_sha256",
+        "params"
+      ],
+      "title": "IndexIdentity",
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "bytes": {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "description",
+        "bytes"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "Origin": {
+      "additionalProperties": false,
+      "properties": {
+        "indexlab_version": {
+          "title": "Indexlab Version",
+          "type": "string"
+        },
+        "dataset": {
+          "$ref": "#/$defs/VersionedFile"
+        },
+        "query_sets": {
+          "items": {
+            "$ref": "#/$defs/VersionedFile"
+          },
+          "title": "Query Sets",
+          "type": "array"
+        },
+        "compiler": {
+          "title": "Compiler",
+          "type": "string"
+        },
+        "compiler_flags": {
+          "title": "Compiler Flags",
+          "type": "string"
+        },
+        "environment": {
+          "$ref": "#/$defs/Environment"
+        },
+        "started_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+          "title": "Started At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "indexlab_version",
+        "dataset",
+        "query_sets",
+        "compiler",
+        "compiler_flags",
+        "environment",
+        "started_at"
+      ],
+      "title": "Origin",
+      "type": "object"
+    },
+    "QuerySetResult": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "count": {
+          "maximum": 9223372036854775807,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "pass_ns": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pass Ns"
+        },
+        "counters": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Counters"
+        },
+        "answers_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Answers Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "count",
+        "answers_sha256"
+      ],
+      "title": "QuerySetResult",
+      "type": "object"
+    },
+    "VersionedFile": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "sha256"
+      ],
+      "title": "VersionedFile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "size_in_bytes"
+              ]
+            },
+            {
+              "required": [
+                "build_ns"
+              ]
+            },
+            {
+              "required": [
+                "peak_rss_bytes"
+              ]
+            },
+            {
+              "required": [
+                "query_sets"
+              ]
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "passed"
+            ]
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "size_in_bytes": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "peak_rss_bytes": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "query_sets": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "size_in_bytes",
+              "peak_rss_bytes",
+              "query_sets"
+            ]
+          },
+          {
+            "properties": {
+              "index": {
+                "properties": {
+                  "version": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "else": {
+        "not": {
+          "required": [
+            "failing_query"
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "wrong_answer"
+            ]
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "failing_query": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "failing_query"
+            ]
+          },
+          {
+            "properties": {
+              "index": {
+                "properties": {
+                  "version": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "else": {
+        "properties": {
+          "reason": {
+            "not": {
+              "type": "null"
+            }
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "if": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "passed",
+              "wrong_answer"
+            ]
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "reason"
+          ]
+        }
+      }
+    }
+  ],
+  "properties": {
+    "index": {
+      "$ref": "#/$defs/IndexIdentity"
+    },
+    "origin": {
+      "$ref": "#/$defs/Origin"
+    },
+    "outcome": {
+      "enum": [
+        "passed",
+        "wrong_answer",
+        "crashed",
+        "timed_out",
+        "build_failed",
+        "not_run"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "failing_query": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailingQuery"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "node": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Node"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "variant": {
+      "enum": [
+        "timed",
+        "counted"
+      ],
+      "title": "Variant",
+      "type": "string"
+    },
+    "size_in_bytes": {
+      "anyOf": [
+        {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Size In Bytes"
+    },
+    "build_ns": {
+      "anyOf": [
+        {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Build Ns"
+    },
+    "peak_rss_bytes": {
+      "anyOf": [
+        {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Peak Rss Bytes"
+    },
+    "cpu": {
+      "title": "Cpu",
+      "type": "integer"
+    },
+    "warmup_passes": {
+      "maximum": 18446744073709551615,
+      "minimum": 0,
+      "title": "Warmup Passes",
+      "type": "integer"
+    },
+    "query_sets": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/QuerySetResult"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Query Sets"
+    }
+  },
+  "required": [
+    "index",
+    "origin",
+    "outcome",
+    "schema_version",
+    "variant",
+    "cpu",
+    "warmup_passes"
+  ],
+  "title": "ProcessResult",
+  "type": "object"
+}
