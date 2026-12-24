@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IndexLab 0.1 PRD</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef2f4;--card:#fff;--ink:#14242e;--soft:#4c606c;--line:#c5d0d6;--hit:#b93a12;--ok:#0c6553;--okbg:#d9efe8;--dim:#dbe2e6}
+@media(prefers-color-scheme:dark){:root{--bg:#101a20;--card:#18262e;--ink:#e6edf0;--soft:#a3b5be;--line:#334650;--hit:#ff9468;--ok:#77d3bb;--okbg:#123c33;--dim:#22323b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Avenir Next",Avenir,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+main,header,footer{max-width:1040px;margin:auto;padding:0 24px}
+header{padding-top:52px}
+h1{font-size:clamp(2.1rem,5.5vw,3.3rem);line-height:1.1;letter-spacing:-.025em;margin:.2em 0 .45em;max-width:20ch}
+h2{font-size:1.7rem;line-height:1.2;letter-spacing:-.015em;margin:0 0 .6em}
+h3{font-size:1.1rem;margin:0 0 .35em}
+p{max-width:68ch;margin:0 0 1em}ul{padding-left:1.15em;margin:0}li{margin:.4em 0;max-width:66ch}
+a{color:var(--ok)}
+:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.soft{color:var(--soft)}.lead{font-size:1.2rem}
+.focus{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);margin-top:28px}
+.focus div{max-width:1040px;margin:auto;padding:10px 24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.focus span{margin-right:6px}
+.focus button{font:inherit;font-size:.95rem;padding:5px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}
+.focus button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section{padding:46px 0;border-bottom:1px solid var(--line);scroll-margin-top:60px}
+[id]{scroll-margin-top:64px}
+.epics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
+.card p:last-child{margin:0}
+.done{border-top:1px solid var(--line);padding-top:12px}
+[data-e]{transition:opacity .2s}
+.off{opacity:.28}
+@media(prefers-reduced-motion:reduce){[data-e]{transition:none}}
+.okr{margin-bottom:16px}
+.bands{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.bands div{background:var(--dim);border-radius:6px;padding:12px 14px}
+.bands div:first-child{background:var(--okbg)}
+.bands b{display:block;font-size:.92rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.rows{margin:0}.rows>div{display:grid;grid-template-columns:minmax(170px,1fr) 3fr;gap:20px;border-top:1px solid var(--line);padding:13px 0}
+.rows dt{font-weight:650}.rows dd{margin:0}
+.wrap{overflow-x:auto;margin-bottom:1.4em}
+table{border-collapse:collapse;width:100%;min-width:640px;background:var(--card)}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border:1px solid var(--line)}
+svg{display:block;width:100%;height:auto;margin:6px 0 10px}
+svg rect{fill:var(--card);stroke:var(--ink);stroke-width:1.5}svg text{fill:var(--ink);font:600 16px "Avenir Next","Segoe UI",Roboto,"Noto Sans",sans-serif;text-anchor:middle}svg .l{font-weight:400;font-size:14px;fill:var(--soft)}svg path{stroke:var(--soft);stroke-width:1.5;fill:none}
+footer{padding:24px 24px 56px;color:var(--soft);font-size:.92rem}
+@media(max-width:760px){.epics,.two,.bands{grid-template-columns:1fr}.rows>div{grid-template-columns:1fr;gap:2px}.focus{position:static}section{padding:38px 0}}
+</style>
+</head>
+<body>
+<header>
+<p class="soft">IndexLab 0.1 PRD, 24 December 2026</p>
+<h1>A reviewer accepts a comparison made with IndexLab</h1>
+<p class="lead">IndexLab 0.1 gives researchers working on learned and classical one-dimensional indexes a standard way to defend how they tested a new index: one plugin interface, one experiment, one reproducible comparison.</p>
+<p>Today each researcher assembles that defence by hand, from scattered datasets, 1-D benchmark suites that have not changed since 2022, and timings that depend on the machine. Early contributors are the second group of users. One person builds 0.1, with no fixed release date.</p>
+<p class="soft">Not users of 0.1: researchers working on updatable indexes, industrial vector search teams, and application engineers choosing an index.</p>
+</header>
+<div class="focus"><div role="group" aria-label="Focus on an epic"><span>Focus on</span><button data-f="" aria-pressed="true">Everything</button><button data-f="1" aria-pressed="false">E01</button><button data-f="2" aria-pressed="false">E02</button><button data-f="3" aria-pressed="false">E03</button></div></div>
+<main>
+<section id="epics"><h2>Three epics, in build order</h2>
+<div class="epics">
+<div class="card" id="E01" data-e="1"><h3>E01: First trusted comparison</h3><p>A native index runs against binary search and a B+tree on one SOSD dataset. The author gets a plain table with counters and time.</p><p class="soft">Needs nothing from another epic.</p><p class="done"><strong>Done when</strong> a deliberately broken index is caught and marked as failed.</p></div>
+<div class="card" id="E02" data-e="2"><h3>E02: Learned baselines</h3><p>PGM-index (original and instrumented) and RMI join the comparison.</p><p class="soft">Needs the plugin interface from E01.</p><p class="done"><strong>Done when</strong> the instrumented PGM-index gives the same answers as the original and meets the Passable band of <a href="#OKR-4">faithful PGM-index</a>.</p></div>
+<div class="card" id="E03" data-e="3"><h3>E03: A report a reviewer can reproduce</h3><p>All the SOSD datasets, the seeded generators, and a report that records versions, seeds and environment.</p><p class="soft">Needs E01 and E02.</p><p class="done"><strong>Done when</strong> one person outside the project reproduces a report from the documentation alone.</p></div>
+</div>
+<p><strong>0.1 ships when E03 is done and every key result meets its Passable band.</strong> E01 comes first, because every other epic builds on the plugin interface it defines.</p></section>
+
+<section id="journey"><h2>The journey: a paper</h2>
+<p>A researcher has a new one-dimensional index that already works, written in a native language.</p>
+<dl class="rows">
+<div data-e="1"><dt>1. Plug in (E01)</dt><dd>Installs IndexLab and implements the plugin interface for their index.</dd></div>
+<div data-e="1"><dt>2. Check (E01)</dt><dd>Runs the index against binary search and a B+tree, and fixes any wrong answer the oracle finds.</dd></div>
+<div data-e="2"><dt>3. Compare (E02)</dt><dd>Adds the learned baselines, PGM-index and RMI.</dd></div>
+<div data-e="3"><dt>4. Report (E03)</dt><dd>Runs the full experiment on the SOSD datasets and gets the report.</dd></div>
+<div data-e="3"><dt>5. Defend (E03)</dt><dd>Attaches the report to the paper, and a reviewer reproduces it.</dd></div>
+</dl></section>
+
+<section id="okrs"><h2>How 0.1 is graded</h2><p>Paper reviewers are the judges. Passable is the floor to ship.</p>
+<div class="card okr" id="OKR-1" data-e="1 2 3"><h3>OKR-1: Outside reproduction</h3><p>People outside the project who reproduce a report from the documentation alone. Today: 0.</p><div class="bands"><div><b>Passable</b>1 person</div><div><b>Good</b>3 people</div><div><b>Excellent</b>A conference artifact evaluation confirms it</div></div><p class="soft">Each person logs the run and every question they had to ask. Read before release.</p></div>
+<div class="card okr" id="OKR-2" data-e="1 2 3"><h3>OKR-2: Choices that hold up in review</h3><p>A published comparison repeated on IndexLab, then papers that use it. Today: none.</p><div class="bands"><div><b>Passable</b>IndexLab repeats the index comparison of one published paper on one-dimensional indexes, and every difference is explained</div><div><b>Good</b>In a paper by the author that uses IndexLab, no reviewer objection to datasets, baselines or cost measure is left unanswered</div><div><b>Excellent</b>A paper from another group uses IndexLab</div></div><p class="soft">Passable is read before release, the rest when reviews arrive. Counter-metric: reviewer objections to IndexLab itself, as an unknown tool.</p></div>
+<div class="card okr" id="OKR-3" data-e="1 3"><h3>OKR-3: Time to a first report</h3><p>From installation to a report, for a native index that already works. Today: unknown.</p><div class="bands"><div><b>Passable</b>1 day</div><div><b>Good</b>2 hours</div><div><b>Excellent</b>30 minutes</div></div><p class="soft">Timed with the people from OKR-1. Read before release.</p></div>
+<div class="card okr" id="OKR-4" data-e="2"><h3>OKR-4: Faithful PGM-index</h3><p>Lookup time of the instrumented version, counters off, against the original. Today: unknown.</p><div class="bands"><div><b>Passable</b>Within 10x</div><div><b>Good</b>Within 2x</div><div><b>Excellent</b>Within 1.2x</div></div><p class="soft">Same machine, same SOSD datasets. Read when E02 ends.</p></div>
+</section>
+
+<section id="rules"><h2>Rules no epic may break</h2>
+<dl class="rows">
+<div id="INV-1"><dt>INV-1: No numbers for wrong answers</dt><dd>If an index returns an answer that differs from the ground truth, the report shall withhold every performance number of that index on that dataset.</dd></div>
+<div id="INV-2"><dt>INV-2: Clean timing</dt><dd>The harness shall measure wall-clock time only with counters and trace off.</dd></div>
+<div id="INV-3"><dt>INV-3: Repeatable counters</dt><dd>If two runs of the same experiment give different counters, the report shall withhold the counters and name the difference.</dd></div>
+<div id="INV-4"><dt>INV-4: Known origin</dt><dd>The report shall state the version of every dataset, index and baseline behind each number.</dd></div>
+<div id="INV-5"><dt>INV-5: Failures stay visible</dt><dd>If an index returns a wrong answer, the report shall mark that index as failed on that dataset, with one failing query as an example. The rest of the report stands.</dd></div>
+</dl></section>
+
+<section id="scope"><h2>Scope</h2>
+<div class="two">
+<div class="card"><h3>In 0.1</h3><ul><li>The plugin interface for indexes written in a native language, with counters and a correctness oracle behind it. Its design leaves room for traces, Python indexes and metric indexes.</li><li>Static, read-only workloads: point lookups and range queries</li><li>The SOSD datasets, plus synthetic generators published with their seeds</li><li>Baselines: binary search, B+tree, PGM-index (instrumented and original) and RMI (original, wall-clock time only)</li><li>The reproducible report and comparison table</li></ul></div>
+<div class="card"><h3>Later</h3><ul><li>Release 0.2: indexes written in Python, and a minimal Explorer that replays one trace at a time on small datasets</li><li>The metric family, next in line, including the M-tree and the Slim-tree</li><li>Then multidimensional, then approximate vector, and comparison across families</li><li>A public gallery of reproducible reports, with no overall position, once other people have reports to show</li><li>Inserts, deletes and updates</li><li>Side-by-side comparison, a browser playground and exports in the Explorer</li><li>Multi-metric indexing, database adapters and persistence</li></ul></div>
+</div>
+<p style="margin-top:20px"><strong>Never:</strong> a public ranking by wall-clock time, or a database.</p>
+<h3>What 0.2 must show</h3>
+<ul><li><strong>Python indexes:</strong> the same algorithm, written in Python and in a native language, gives identical counters. How the report treats their wall-clock time and which reduced datasets they run on are still to decide.</li><li><strong>Explorer:</strong> a search in an instrumented baseline can be followed from start to result.</li></ul></section>
+
+<section id="capabilities"><h2>Capabilities</h2>
+<div class="wrap" tabindex="0" role="region" aria-label="Capabilities table"><table><thead><tr><th scope="col">Capability</th><th scope="col">Epics</th><th scope="col">Key results moved</th></tr></thead><tbody>
+<tr data-e="1"><td>CAP-1: Plug in an index</td><td>E01</td><td>OKR-3</td></tr>
+<tr data-e="1 3"><td>CAP-2: Standard setups (datasets, query sets, seeded generators)</td><td>E01, E03</td><td>OKR-1, OKR-2</td></tr>
+<tr data-e="1"><td>CAP-3: Trusted measurement (oracle, counters, clean timing)</td><td>E01</td><td>OKR-2</td></tr>
+<tr data-e="1 2"><td>CAP-4: Baselines</td><td>E01, E02</td><td>OKR-2, OKR-4</td></tr>
+<tr data-e="1 3"><td>CAP-5: Reproducible report</td><td>E01, E03</td><td>OKR-1, OKR-2, OKR-3</td></tr>
+</tbody></table></div></section>
+
+<section id="nouns"><h2>Shared vocabulary</h2>
+<div class="wrap" tabindex="0" role="region" aria-label="Diagram of shared nouns"><svg viewBox="0 0 900 240" style="min-width:680px" role="img" aria-label="An experiment compares indexes, uses datasets and produces reports. A dataset has query sets. A report contains counters.">
+<path d="M170 45H375M525 45H730M450 70V165M375 190H170M805 70V165"/>
+<rect x="20" y="20" width="150" height="50" rx="6"/><text x="95" y="51">Index</text><rect x="375" y="20" width="150" height="50" rx="6"/><text x="450" y="51">Experiment</text><rect x="730" y="20" width="150" height="50" rx="6"/><text x="805" y="51">Report</text><rect x="375" y="165" width="150" height="50" rx="6"/><text x="450" y="196">Dataset</text><rect x="20" y="165" width="150" height="50" rx="6"/><text x="95" y="196">Query set</text><rect x="730" y="165" width="150" height="50" rx="6"/><text x="805" y="196">Counter</text>
+<text class="l" x="272" y="36">compares</text><text class="l" x="627" y="36">produces</text><text class="l" x="478" y="122">uses</text><text class="l" x="272" y="181">has</text><text class="l" x="845" y="122">contains</text>
+</svg></div>
+<dl class="rows">
+<div><dt>Index</dt><dd>A structure under test, reached through the plugin interface. Built, passed or failed.</dd></div>
+<div><dt>Baseline</dt><dd>An index that IndexLab ships or wraps for comparison.</dd></div>
+<div><dt>Dataset</dt><dd>A versioned, checksummed set of keys. Available, then verified.</dd></div>
+<div><dt>Query set</dt><dd>Fixed lookups and ranges for one dataset, with their ground truth.</dd></div>
+<div><dt>Experiment</dt><dd>The chosen indexes, datasets, query sets and seeds. Defined, then run.</dd></div>
+<div><dt>Counter</dt><dd>A count of work that does not depend on hardware, such as comparisons or node accesses. Repeatable or withheld.</dd></div>
+<div><dt>Report</dt><dd>The comparison an experiment produces, with the origin of every number. Complete, or with failed indexes marked.</dd></div>
+</dl>
+<h3 style="margin-top:22px">What comes from outside</h3>
+<ul><li>Key files from Harvard Dataverse, owned by the SOSD authors</li><li>Original source code from the PGM-index and RMI repositories, owned by their authors</li><li>The index code behind the plugin interface, owned by the researcher</li></ul></section>
+
+<section id="open"><h2>Still to decide</h2>
+<div class="wrap" tabindex="0" role="region" aria-label="Open questions table"><table><thead><tr><th scope="col">Question</th><th scope="col">Settled by</th><th scope="col">Needed</th></tr></thead><tbody>
+<tr data-e="2"><td>OQ-1: How much work is an instrumented PGM-index?</td><td>The author, with a short trial</td><td>Before E02 starts</td></tr>
+<tr data-e="1"><td>OQ-2: INV-3 compares two runs. What covers identical counters on different machines?</td><td>Architecture</td><td>Before E01 starts</td></tr>
+<tr data-e="1"><td>OQ-3: Which core language, and which native languages can an index use?</td><td>Architecture</td><td>Before E01 starts</td></tr>
+<tr data-e="1"><td>OQ-4: SOSD's code is GPL-3.0. Can IndexLab reuse any of it, and under which terms are the datasets published?</td><td>The author</td><td>Before E01 ships a dataset</td></tr>
+<tr data-e="3"><td>OQ-5: Which published comparison of one-dimensional indexes does OKR-2 repeat? It has to be read-only and share datasets and baselines with 0.1.</td><td>The author</td><td>Before E03 starts</td></tr>
+<tr data-e="3"><td>OQ-6: The SOSD sets hold 200 million to 800 million keys. What machine does a reproduction need, and is a smaller set offered?</td><td>E03</td><td>When E03 starts</td></tr>
+</tbody></table></div></section>
+
+<section id="risks" style="border:0"><h2>Risks</h2>
+<dl class="rows">
+<div><dt>0.1 never ships</dt><dd>One person builds everything, with no date. 0.1 stops at three epics, and each one ends in something the author can use.</dd></div>
+<div><dt>Reviewers do not trust an unknown tool</dt><dd>Original PGM-index and RMI code, OKR-4, INV-4, and a counter-metric on these objections.</dd></div>
+<div data-e="1"><dt>The interface has to be redone</dt><dd>The architecture checks it on paper against a trace, a Python index and an M-tree before E01 fixes it.</dd></div>
+<div><dt>Few newcomers without the Explorer</dt><dd>Accepted. The Explorer goes to 0.2.</dd></div>
+</dl></section>
+</main>
+<footer>Reading view of <a href="prd-indexlab-0-1.md">prd-indexlab-0-1.md</a>, which is the record. It builds on the <a href="../brief-indexlab-2026-09-25/brief-indexlab-2026-09-25.html">product brief</a> and its <a href="../brief-indexlab-2026-09-25/addendum.md">survey of datasets and baselines</a>.</footer>
+<script>
+const F=[...document.querySelectorAll('[data-f]')];
+F.forEach(b=>b.onclick=()=>{const f=b.dataset.f;F.forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('[data-e]').forEach(x=>x.classList.toggle('off',!!f&&!x.dataset.e.split(' ').includes(f)))});
+</script>
+</body></html>

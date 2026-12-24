@@ -93,7 +93,7 @@ footer{padding-bottom:56px;color:var(--soft);font-size:.92rem}
 <dt>Curated setups</dt><dd>Versioned, checksummed datasets with fixed query sets and ground truth, plus synthetic generators published with their seeds.</dd>
 <dt>Hardware-independent counters</dt><dd>Node accesses, comparisons and distance computations, reported alongside wall-clock time.</dd>
 <dt>A correctness oracle</dt><dd>Every answer is checked against ground truth. A performance number is never reported for an index that returns wrong results.</dd>
-<dt>A trace</dt><dd>Each operation is recorded through the same plugin interface. The Explorer plays it back step by step, so researchers see what their index is doing and newcomers learn how structures work.</dd>
+<dt>A trace</dt><dd>Each operation is recorded through the same plugin interface. From 0.2, the Explorer plays it back step by step, so researchers see what their index is doing and newcomers learn how structures work.</dd>
 </dl>
 <p>The core language is an architecture decision, not settled here.</p></section>
 
@@ -123,7 +123,7 @@ footer{padding-bottom:56px;color:var(--soft);font-size:.92rem}
 <section id="scope"><h2>Release 0.1</h2>
 <p>It proves the whole path for one family: plug in a one-dimensional index, run it, and get a comparison that holds up.</p>
 <div class="wrap" tabindex="0" role="region" aria-label="Baselines table"><table>
-<thead><tr><th scope="col">Baseline</th><th scope="col">Implementation</th><th scope="col">Counters and trace</th><th scope="col">Wall-clock time</th></tr></thead>
+<thead><tr><th scope="col">Baseline</th><th scope="col">Implementation</th><th scope="col">Counters</th><th scope="col">Wall-clock time</th></tr></thead>
 <tbody>
 <tr><th scope="row">Binary search</th><td>IndexLab</td><td class="y">Yes</td><td class="y">Yes</td></tr>
 <tr><th scope="row">B+tree</th><td>IndexLab</td><td class="y">Yes</td><td class="y">Yes</td></tr>
@@ -132,8 +132,8 @@ footer{padding-bottom:56px;color:var(--soft);font-size:.92rem}
 </tbody></table></div>
 <p>Each in-house implementation is checked against the original where there is one: identical answers and performance of the same order of magnitude. The report states which version every baseline used.</p>
 <div class="two">
-<div class="panel"><h3>In 0.1</h3><ul><li>The plugin interface, with counters, trace and oracle behind it</li><li>Static, read-only workloads: point lookups and range queries</li><li>The SOSD datasets, plus seeded synthetic generators</li><li>The reproducible report and comparison table</li><li>A minimal Explorer: one trace at a time, step by step, on small datasets</li></ul></div>
-<div class="panel"><h3>Not in 0.1</h3><ul><li>Inserts, deletes and updates, so updatable indexes such as ALEX and LIPP are not served yet</li><li>Other index families, including the M-tree and the Slim-tree (metric, next in line), and comparison across families</li><li>Side-by-side comparison, a browser playground and exports in the Explorer</li><li>Multi-metric indexing, database adapters, persistence and a public leaderboard</li><li>Any claim to be the standard setup reviewers accept on sight</li></ul></div>
+<div class="panel"><h3>In 0.1</h3><ul><li>The plugin interface for indexes in a native language, with counters and oracle behind it, and room for traces and Python indexes</li><li>Static, read-only workloads: point lookups and range queries</li><li>The SOSD datasets, plus seeded synthetic generators</li><li>The reproducible report and comparison table</li></ul></div>
+<div class="panel"><h3>Not in 0.1</h3><ul><li>Indexes written in Python and a minimal Explorer, both planned for 0.2</li><li>Inserts, deletes and updates, so updatable indexes such as ALEX and LIPP are not served yet</li><li>Other index families, including the M-tree and the Slim-tree (metric, next in line), and comparison across families</li><li>Side-by-side comparison, a browser playground and exports in the Explorer, which come after 0.2</li><li>Multi-metric indexing, database adapters and persistence</li><li>A public gallery of reproducible reports, planned for later. A public ranking by wall-clock time is ruled out for good</li><li>Any claim to be the standard setup reviewers accept on sight</li></ul></div>
 </div></section>
 
 <section id="success"><h2>How we know it worked</h2>

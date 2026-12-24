@@ -12,7 +12,7 @@ updated: 2026-12-24
 
 Researchers who build a new index structure have to defend how they tested it: why these datasets, why these baselines, why this cost measure. Today each of them assembles that answer by hand from scattered datasets, dormant benchmark suites and timings that depend on the machine.
 
-IndexLab is an open-source library with Python bindings that gives them a standard way to do it. They implement one plugin interface, run their index against the setup for its family, and get a reproducible report that compares it with canonical baselines. Counters that do not depend on hardware show where the work goes, a correctness oracle checks every answer, and a trace can be played back step by step in the Explorer. Active vector benchmarks rank finished systems by speed; IndexLab examines an index that is still being designed.
+IndexLab is an open-source library with Python bindings that gives them a standard way to do it. They implement one plugin interface, run their index against the setup for its family, and get a reproducible report that compares it with canonical baselines. Counters that do not depend on hardware show where the work goes, a correctness oracle checks every answer, and from release 0.2 a trace can be played back step by step in the Explorer. Active vector benchmarks rank finished systems by speed; IndexLab examines an index that is still being designed.
 
 Release 0.1 proves this for one-dimensional, read-only indexes on the SOSD datasets, with binary search, B+tree, PGM-index and RMI as baselines. Metric, multidimensional and approximate vector indexes follow in that order. The long-term goal is to compare index families with each other on the same data, with the same counters.
 
@@ -101,14 +101,13 @@ Release 0.1 proves the whole path for one family: plug in a one-dimensional inde
 
 **In 0.1**
 
-- The plugin interface, with counters, trace and correctness oracle behind it.
+- The plugin interface for indexes written in a native language, with counters and a correctness oracle behind it. Its design leaves room for traces and for Python indexes.
 - Static, read-only workloads: point lookups and range queries.
 - The SOSD datasets, plus synthetic generators published with their seeds.
 - The reproducible report and comparison table.
-- A minimal Explorer: one trace at a time, step by step, on small datasets.
 - Four baselines:
 
-| Baseline | Implementation | Counters and trace | Wall-clock time |
+| Baseline | Implementation | Counters | Wall-clock time |
 |---|---|---|---|
 | Binary search | IndexLab | Yes | Yes |
 | B+tree | IndexLab | Yes | Yes |
@@ -117,10 +116,12 @@ Release 0.1 proves the whole path for one family: plug in a one-dimensional inde
 
 **Not in 0.1**
 
+- Indexes written in Python and a minimal Explorer, one trace at a time on small datasets. Both are planned for 0.2, because the first paper does not depend on them.
 - Inserts, deletes and updates. Researchers working on updatable indexes, such as ALEX and LIPP, are not served yet.
 - Metric indexes (including the M-tree and the Slim-tree, planned for the next family), multidimensional and approximate vector indexes, and any comparison across families.
-- Side-by-side comparison, a browser playground and exports in the Explorer.
-- Multi-metric indexing, adapters for Redis or other databases, persistence, and a public leaderboard.
+- Side-by-side comparison, a browser playground and exports in the Explorer, which come after 0.2.
+- Multi-metric indexing, adapters for Redis or other databases, and persistence.
+- A public gallery of reproducible reports, planned for later. A public ranking by wall-clock time is ruled out for good.
 - Any claim to be the standard setup reviewers accept on sight. That depends on community adoption.
 
 ## Vision

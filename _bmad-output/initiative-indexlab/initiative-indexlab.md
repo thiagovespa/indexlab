@@ -1,7 +1,7 @@
 ---
 type: initiative
 title: "IndexLab"
-sources: [_bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/brief-indexlab-2026-09-25.md]
+sources: [_bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/brief-indexlab-2026-09-25.md, _bmad-output/initiative-indexlab/prd-indexlab-0-1/prd-indexlab-0-1.md]
 companions: [_bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/addendum.md]
 ---
 
@@ -24,11 +24,11 @@ Index builders can defend a new index's competitiveness with a reproducible comp
 
 ## References
 
+- prd — _bmad-output/initiative-indexlab/prd-indexlab-0-1/prd-indexlab-0-1.md, release 0.1
 - brief — _bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/brief-indexlab-2026-09-25.md
 - companion — _bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/addendum.md, dataset and baseline survey
 
 ## Notes
 
-- Open question: Capabilities and invariants are not written yet, because there is no PRD.
-- Open question: How much work is an instrumented PGM-index? Nobody has estimated it, and 0.1 depends on it. For the PRD and architecture.
-- Open question: How does the plugin interface guarantee identical counters across machines? Parallelism or unseeded randomness in an index would break them. For the architecture.
+- Open question: Capabilities, invariants and epics are not lifted from the 0.1 PRD into this ticket yet. Sofia (bmad-agent-po) does that when she slices the epics.
+- Open question: The questions that block 0.1, with owners, are in the PRD, section Deferred decisions and risks.
