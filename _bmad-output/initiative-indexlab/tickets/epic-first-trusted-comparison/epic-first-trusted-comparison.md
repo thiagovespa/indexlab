@@ -6,7 +6,7 @@ covers: [CAP-1, CAP-2, CAP-3, CAP-4, CAP-5]
 okrs: [OKR-1, OKR-2, OKR-3]
 invariants: [INV-1, INV-2, INV-3, INV-4, INV-5]
 sources: [_bmad-output/initiative-indexlab/initiative-indexlab.md, _bmad-output/initiative-indexlab/prd-indexlab-0-1/prd-indexlab-0-1.md, _bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md]
-companions: [_bmad-output/initiative-indexlab/prd-indexlab-0-1/prd-indexlab-0-1.md, _bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md]
+companions: [_bmad-output/initiative-indexlab/prd-indexlab-0-1/prd-indexlab-0-1.md, _bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md, _bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/arch-epic-first-trusted-comparison.md]
 after: []
 refined: false
 risk: high
@@ -58,9 +58,11 @@ An index author gets a comparison they can trust against binary search and a B+t
 - parent — _bmad-output/initiative-indexlab/initiative-indexlab.md, section Capabilities
 - prd — _bmad-output/initiative-indexlab/prd-indexlab-0-1/prd-indexlab-0-1.md, section Epic map, E01
 - architecture — _bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md, section Capability map
+- technical design — _bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/arch-epic-first-trusted-comparison.md
 
 ## Notes
 
 - Open question: OQ-4, does the Dataverse page confirm the CC0 terms of SOSD? Owner: the author, before this epic ships a dataset.
-- Open question: Are `wiki` keys with more than 100 matches skipped, as SOSD does? Owner: this epic (AD-12).
-- Open question: ABI signatures, result fields, batch size, B+tree node layout, number of repeats and timeout. Owner: this epic's technical design.
+- Decision: 2026-12-24, queries on `wiki` skip keys with more than 100 matches, as SOSD does, and the dataset keeps them (AD-17).
+- Decision: 2026-12-24, the technical design settles ABI signatures, result fields, batch size and B+tree node layout.
+- Decision: 2026-12-24, 5 measured passes after one warm-up, and a 30-minute timeout per process. The author revisits both after the first stable run at 200 million keys (AD-21).

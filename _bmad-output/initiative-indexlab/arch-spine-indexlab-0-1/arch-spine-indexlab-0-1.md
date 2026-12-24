@@ -166,7 +166,7 @@ A plugin depends on the SDK only. The runner depends on the ABI only.
 - **Binds:** E01, E03
 - **Prevents:** Two reports with the same dataset name and different keys or queries.
 - **Rule:** A catalog in the repository lists each dataset with its version, source, SHA-256 and how it was derived. IndexLab refuses a file whose checksum differs. A query set is a versioned file with its seed and its ground truth, which IndexLab computes with code no index uses. Synthetic generators are IndexLab's own C++ code with a fixed random number algorithm, and their output is also checked against a published checksum. The standard point lookups use only keys that exist in the dataset. IndexLab reuses no SOSD code, because that code is GPL-3.0.
-- **Why:** Library generators can change their output between versions. SOSD also draws from existing keys by default, which keeps results closer to published papers. SOSD skips keys with more than 100 matches, so E01 decides whether to do the same for `wiki`.
+- **Why:** Library generators can change their output between versions. SOSD also draws from existing keys by default, which keeps results closer to published papers. SOSD skips keys with more than 100 matches, and the E01 design does the same for queries on `wiki`. The dataset keeps those keys.
 
 ### AD-13 — Release 0.1 fits a 16 GB machine
 
@@ -204,7 +204,7 @@ Versions chosen on 2026-12-24. E01 tests which older versions also work.
 | C++ | C++20 |
 | GCC, in the reference container | 16.2.0 |
 | Clang, second compiler in CI | 23.1.6 |
-| CMake | 4.5.2 |
+| CMake | 4.5.1 |
 | Ninja | 1.13.2 |
 | nlohmann/json | 3.12.0 |
 | doctest | 2.5.3 |
@@ -256,11 +256,13 @@ erDiagram
 
 | Contract | Status | Owning epic | Canonical path |
 |---|---|---|---|
-| Plugin ABI, version 1 | To design | E01 | `include/indexlab/abi.h` |
-| Experiment format | To design | E01, extended by E03 | `schemas/` |
-| Result format | To design | E01, extended by E03 | `schemas/` |
-| Dataset catalog | To design | E01, completed by E03 | `catalog/` |
-| Fingerprint definition | To design | E01, exposed by E03 | `docs/` |
+| Plugin ABI, version 1 | Designed in [contract.yaml](../tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml) | E01 | `include/indexlab/abi.h` |
+| Experiment format | Designed in [contract.yaml](../tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml) | E01, extended by E03 | `schemas/` |
+| Result format | Designed in [contract.yaml](../tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml) | E01, extended by E03 | `schemas/` |
+| Dataset catalog | Designed in [contract.yaml](../tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml) | E01, completed by E03 | `catalog/` |
+| Fingerprint definition | Designed in [contract.yaml](../tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml) | E01, exposed by E03 | `docs/` |
+| Query set file | Designed in [contract.yaml](../tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml) | E01 | `native/generators/` |
+| Run summary | Designed in [contract.yaml](../tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml) | E01, extended by E03 | `schemas/` |
 
 ## Capability map
 
@@ -276,8 +278,6 @@ erDiagram
 
 | Decision | Owner | Revisit when |
 |---|---|---|
-| ABI signatures, result fields and batch size | E01 | E01's technical design starts |
-| Node layout and fanout of the B+tree, within the memory limit | E01 | E01's technical design starts |
 | Number of repeats and timeout | E01 | First stable timings on the author's machine |
 | PGM-index error bounds and RMI models to compare | E02 | The paper to repeat (OQ-5 in the PRD) is chosen, or E02 starts |
 | What the PGM-index and RMI adapters do when the predicted window misses the answer, as duplicates in `wiki` may cause. Any extra search is timed and counted. | E02 | First oracle run on `wiki` |

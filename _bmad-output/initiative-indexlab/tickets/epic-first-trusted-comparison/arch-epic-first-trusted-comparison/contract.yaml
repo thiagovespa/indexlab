@@ -1,0 +1,261 @@
+# Contracts of the First trusted comparison epic, consumed by epic-learned-baselines and epic-reproducible-report.
+# Design source. Once the code exists, include/indexlab/abi.h, schemas/ and catalog/ are canonical.
+# "?" after a field name marks it optional. All integers are unsigned 64-bit unless noted.
+contract_version: 1
+status: final
+updated: 2026-12-24
+
+plugin_abi:
+  path: include/indexlab/abi.h
+  version: 1
+  exported_symbol: indexlab_plugin_get
+  rules:
+    - The plugin writes every element of the output array, or returns an error.
+    - The keys lent to create stay valid and unchanged until destroy.
+    - The runner calls a plugin from one thread.
+    - counters_read returns totals since the last counters_reset.
+    - No pointer in indexlab_plugin or in the family table is NULL.
+    - The params array and its strings are valid only during create.
+    - last_error never returns NULL. Its text belongs to the last failed call and stays valid until the next call.
+    - The runner calls counters_reset immediately before each counted pass and counters_read immediately after it.
+    - A plugin rejects a parameter name it does not know with INDEXLAB_ERR_INVALID_PARAM.
+    - The plugin name equals the index name in the experiment. A mismatch ends in build_failed.
+    - Counter names are key_comparisons, node_accesses, or start with the index name and an underscore.
+  header: |
+    #ifndef INDEXLAB_ABI_H
+    #define INDEXLAB_ABI_H
+    #include <stdint.h>
+    #ifdef __cplusplus
+    extern "C" {
+    #endif
+
+    #define INDEXLAB_ABI_VERSION 1u
+
+    typedef int32_t indexlab_status;
+    #define INDEXLAB_OK 0
+    #define INDEXLAB_ERR_INVALID_PARAM 1    /* unknown name or bad value */
+    #define INDEXLAB_ERR_UNSUPPORTED_KEYS 2 /* a key the index cannot hold */
+    #define INDEXLAB_ERR_OUT_OF_MEMORY 3
+    #define INDEXLAB_ERR_INTERNAL 4         /* any other failure */
+
+    #define INDEXLAB_VARIANT_TIMED 0u
+    #define INDEXLAB_VARIANT_COUNTED 1u
+
+    #define INDEXLAB_FAMILY_ONE_DIM_U64 1u
+
+    typedef struct indexlab_index indexlab_index; /* opaque, owned by the plugin */
+
+    typedef struct { const char *name; const char *value; } indexlab_param;
+
+    /* Dataset of the one-dimensional family. Sorted, may hold duplicates. */
+    typedef struct { const uint64_t *keys; uint64_t count; } indexlab_keys_u64;
+
+    typedef struct { uint64_t low; uint64_t high; } indexlab_range_u64;    /* both included */
+    typedef struct { uint64_t begin; uint64_t end; } indexlab_positions;   /* end excluded */
+
+    typedef struct {
+      indexlab_status (*point_batch)(indexlab_index *index, const uint64_t *queries,
+                                     uint64_t count, uint64_t *positions);
+      indexlab_status (*range_batch)(indexlab_index *index, const indexlab_range_u64 *queries,
+                                     uint64_t count, indexlab_positions *positions);
+    } indexlab_one_dim_u64_table;
+
+    typedef struct {
+      uint32_t abi_version;
+      uint32_t variant;
+      uint32_t family;
+      uint32_t counter_count;             /* 0 in the timed variant */
+      const char *name;
+      const char *version;
+      const char *const *counter_names;   /* counter_count entries */
+      const void *family_table;           /* indexlab_one_dim_u64_table for family 1 */
+
+      /* dataset points to indexlab_keys_u64 for family 1, valid until destroy. */
+      indexlab_status (*create)(const void *dataset, const indexlab_param *params,
+                                uint64_t param_count, indexlab_index **out);
+      void (*destroy)(indexlab_index *index);
+      uint64_t (*size_in_bytes)(const indexlab_index *index);
+      /* NULL description when the index has no nodes. */
+      void (*node_info)(const indexlab_index *index, const char **description, uint64_t *bytes);
+      void (*counters_reset)(indexlab_index *index);
+      void (*counters_read)(const indexlab_index *index, uint64_t *values);
+      const char *(*last_error)(void);    /* text for the last failed call */
+    } indexlab_plugin;
+
+    /* The only symbol a plugin exports. No pointer in the table is NULL. */
+    const indexlab_plugin *indexlab_plugin_get(void);
+
+    #ifdef __cplusplus
+    }
+    #endif
+    #endif
+
+plugin_sdk:
+  path: include/indexlab/plugin.h
+  counted_variant: "the build defines INDEXLAB_COUNTED; the timed variant leaves it undefined"
+  macros:
+    - "INDEXLAB_REGISTER(Class, name, version): Class is a template over Counters"
+    - "INDEXLAB_REGISTER_UNCOUNTED(Class, name, version): Class is not a template and its methods take no Counters"
+  required_members:
+    - "Class(std::span<const uint64_t> keys, const indexlab::Params& params)"
+    - "uint64_t lower_bound(uint64_t key, Counters& counters) const"
+    - "uint64_t size_in_bytes() const"
+  optional_members:
+    - "indexlab_positions range(uint64_t low, uint64_t high, Counters& counters) const"
+    - "indexlab::NodeInfo node_info() const, where NodeInfo is {const char* description; uint64_t bytes;}"
+    - "static constexpr std::array<const char*, N> counter_names, N at most 16"
+  counters:
+    - "void key_comparison(uint64_t n = 1)"
+    - "void node_access(uint64_t n = 1)"
+    - "void add(size_t slot, uint64_t n = 1), slot is an index into counter_names"
+  params:
+    - "uint64_t get_u64(std::string_view name, uint64_t default_value) const"
+    - "std::string get_string(std::string_view name, std::string_view default_value) const"
+  search: "uint64_t indexlab::lower_bound(const uint64_t* keys, uint64_t count, uint64_t query, Counters& counters)"
+  exceptions: [InvalidParam, UnsupportedKeys]
+  rules:
+    - The SDK rejects every parameter that the constructor did not read.
+    - "Default range: begin is lower_bound(low); end is lower_bound(high + 1), or the key count without a second call when high is 2^64-1."
+
+experiment:
+  path: "schemas/experiment.schema.json"
+  format: "TOML"
+  fields:
+    schema_version: "integer, 1"
+    name: "string, snake_case"
+    run:
+      repeats?: "integer, default 5"
+      warmup_passes?: "integer, default 1"
+      timeout_seconds?: "integer, default 1800"
+      compiler?: "string, a C++ compiler; default c++ on the PATH"
+      cpu?: "integer, the core to pin to; default the last core the process may use"
+    dataset[]:
+      name: "string, a catalog name"
+      version: "string"
+      query_sets[]: {name: string, version: string}
+    index[]:
+      name: "string, snake_case, unique in the file"
+      sources?: "list of source files, relative to the experiment file; absent for a shipped baseline, required otherwise"
+      counters?: "boolean, default true; false means the plugin exports only the timed variant. A shipped baseline states this in its own manifest."
+      include_dirs?: "list of directories"
+      build_command?: "list of strings, for other languages; receives {variant} and {output}"
+      compiler?: "string, required with build_command"
+      compiler_flags?: "string, required with build_command"
+      params?: "list of tables; each table is one index configuration; default one empty table; values are integers or strings, and integers become decimal strings"
+
+job:
+  path: "schemas/job.schema.json"
+  format: "JSON, written by the Python package, read by the runner"
+  fields:
+    schema_version: "integer, 1"
+    plugin_path: "string"
+    dataset_path: "string"
+    dataset_sha256: "string, must equal the hash in each query set header"
+    query_sets[]: {name: string, path: string}
+    index: "object, as in process_result, copied into it; the runner fills version from the plugin"
+    memory_limit_bytes: "integer, 8 GB minus the size of the key file"
+    variant: "timed | counted"
+    params: "list of {name: string, value: string}"
+    repeats: "integer"
+    warmup_passes: "integer"
+    cpu: "integer"
+    result_path: "string"
+    origin: "object, copied unchanged into the process result"
+
+process_result:
+  path: "schemas/process_result.schema.json"
+  format: "JSON, one per process"
+  fields:
+    schema_version: "integer, 1"
+    variant: "timed | counted"
+    outcome: "passed | wrong_answer | crashed | timed_out | build_failed | not_run"
+    reason?: "string, required unless the outcome is passed or wrong_answer"
+    failing_query?: {query_set: string, query_index: integer, query: list of integers, expected: list of integers, actual: list of integers}
+    index: {name: string, implementation: indexlab | original, "version?": string, source_sha256: string, params: object of strings}
+    node?: {description: string, bytes: integer}
+    # size_in_bytes, build_ns, peak_rss_bytes and query_sets are present only when outcome is passed (INV-1).
+    # index.version is required when outcome is passed or wrong_answer.
+    size_in_bytes?: "integer"
+    build_ns?: "integer, time inside create, timed variant only"
+    peak_rss_bytes?: "integer"
+    query_sets[]?:
+      name: "string"
+      count: "integer"
+      pass_ns?: "list of integers, one per measured pass, timed variant only"
+      counters?: "object of integers, counted variant only"
+      answers_sha256: "string"
+    origin:
+      indexlab_version: "string"
+      dataset: {name: string, version: string, sha256: string}
+      query_sets: "list of {name: string, version: string, sha256: string}"
+      compiler: "string"
+      compiler_flags: "string"
+      environment: {cpu_model: string, memory_bytes: integer, governor: string, transparent_huge_pages: string, kernel: string}
+      started_at: "string, ISO 8601 UTC"
+
+summary:
+  path: "schemas/summary.schema.json"
+  format: "JSON, one per run, the only input of the table"
+  fields:
+    schema_version: "integer, 1"
+    experiment: "object, the experiment as resolved"
+    fingerprint?: "string, over all pair fingerprints"
+    pairs[]:
+      index: "as in process_result"
+      dataset: "string"
+      origin: "as in process_result"
+      node?: "as in process_result"
+      outcome: "as in process_result"
+      reason?: "string"
+      failing_query?: "as in process_result"
+      # results, size_in_bytes, build_ns, peak_rss_bytes and fingerprint are present only when outcome is passed (INV-1).
+      results[]?: {query_set: string, median_pass_ns: integer, min_pass_ns: integer, max_pass_ns: integer, count: integer, "counters?": object}
+      size_in_bytes?: "integer"
+      build_ns?: "integer"
+      peak_rss_bytes?: "integer"
+      counters_withheld?: "list of {query_set: string, counter: string, first: integer, second: integer}"
+      fingerprint?: "string"
+      process_results: "list of file names"
+
+catalog:
+  path: "catalog/catalog.toml"
+  format: "TOML"
+  fields:
+    schema_version: "integer, 1"
+    dataset[]: {name: string, version: string, "source_url?": string, compression: "none | zstd", "upstream_md5?": string, sha256: string, key_count: integer, license: string, derivation: string}
+    query_set[]: {name: string, version: string, dataset: string, kind: point | range, count: integer, seed: integer, max_matches: integer, "range_width?": "integer, keys from low to high position, both included", sha256: string}
+
+query_set_file:
+  byte_order: "little-endian"
+  layout:
+    - {offset: 0, bytes: 8, value: "ASCII ILQSET01"}
+    - {offset: 8, bytes: 8, value: "kind: 1 point, 2 range"}
+    - {offset: 16, bytes: 8, value: count}
+    - {offset: 24, bytes: 32, value: SHA-256 of the dataset file}
+    - {offset: 56, bytes: "count x 8 (point) or count x 16 (range)", value: "queries: key, or low then high"}
+    - {offset: after queries, bytes: "count x 8 (point) or count x 16 (range)", value: "answers: position, or begin then end"}
+
+fingerprint:
+  path: "docs/fingerprint.md"
+  version: 1
+  pair: "SHA-256 over canonical JSON of the fields below"
+  canonical_json: "UTF-8, keys sorted, no whitespace, integers and strings only"
+  fields:
+    - fingerprint_version
+    - indexlab_version
+    - "index: name, implementation, version, source_sha256, params"
+    - "dataset: name, version, sha256"
+    - "query_sets: name, version, sha256, answers_sha256, counters"
+  rules:
+    - Only a passed pair whose counters were not withheld has a fingerprint.
+    - An index without counters leaves out the counters field.
+    - query_sets is sorted by name.
+    - params holds the values as strings.
+    - "source_sha256: one line per file, '<sha256 hex> <relative path>' and a newline, sorted by path, then SHA-256 of the lines. The files are sources plus every file under include_dirs. For a shipped baseline they are the files of its folder."
+    - "answers_sha256: SHA-256 of the answers in query order, as little-endian 64-bit integers, range answers as begin then end."
+  example:
+    canonical_json: '{"dataset":{"name":"example","sha256":"3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d","version":"1"},"fingerprint_version":1,"index":{"implementation":"indexlab","name":"binary_search","params":{},"source_sha256":"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb","version":"1.0.0"},"indexlab_version":"0.1.0","query_sets":[{"answers_sha256":"35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b","counters":{"key_comparisons":17},"name":"point_1","sha256":"2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6","version":"1"}]}'
+    pair: bab5a2a5df05f8b608ab9b95868068c6cd03cd460e16f659ea15d69eea1492b1
+    all_pairs_with_only_this_pair: 77be3f3d3de5d7009e38b9af59b4865344fa514b382c9f60bc37f9c868098a15
+  all_pairs: "SHA-256 over the pair fingerprints as lowercase hex, sorted, joined with newlines"
+  left_out: [times, repeats, timeout, compiler, flags, environment]
