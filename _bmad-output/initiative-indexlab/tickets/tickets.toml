@@ -1,1 +1,27 @@
-# Epics of initiative-indexlab, in build order. None sliced yet.
+# Epics of initiative-indexlab, in build order. Adopted from the 0.1 PRD, section Epic map.
+
+[[epic]]
+id = 1
+slug = "epic-first-trusted-comparison" # PRD E01
+title = "First trusted comparison"
+description = "A native index runs against binary search and a B+tree on the SOSD wiki dataset, with point lookups and range queries, and the author gets a plain table with counters and time. A deliberately broken index is caught and marked as failed. The plugin interface, file formats, dataset catalog and fingerprint are ready for the next epics."
+covers = ["CAP-1", "CAP-2", "CAP-3", "CAP-4", "CAP-5"] # owns CAP-1 and CAP-3, starts the other three
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+
+[[epic]]
+id = 2
+slug = "epic-learned-baselines" # PRD E02
+title = "Learned baselines"
+description = "PGM-index (original and instrumented) and RMI join the comparison. The instrumented PGM-index gives the same answers as the original and meets the Passable band of OKR-4 on the wiki dataset."
+covers = ["CAP-4"] # completes it
+okrs = ["OKR-1", "OKR-2", "OKR-4"]
+after = [{ epic = 1, needs = "the plugin interface, SDK counters and search routines, indexlab build, the runner with its oracle, the experiment and result formats, and the wiki dataset" }]
+
+[[epic]]
+id = 3
+slug = "epic-reproducible-report" # PRD E03
+title = "A report a reviewer can reproduce"
+description = "The four SOSD datasets, the seeded generators and a report that records versions, seeds and environment. One person outside the project reproduces a report from the documentation alone, and one published comparison is repeated."
+covers = ["CAP-2", "CAP-5"] # completes both
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+after = [{ epic = 1, needs = "the experiment and result formats, the dataset catalog and the fingerprint definition" }, { epic = 2, needs = "the learned baselines in the comparison" }]
