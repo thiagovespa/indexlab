@@ -1,0 +1,9 @@
+# BMAD tooling and agent configuration — not part of the project
+_bmad/
+.claude/
+indexlab-bmad-context/
+skills-lock.json
+
+# BMAD run internals (process memory / audit trail / scratch)
+_bmad-output/**/.memlog.md
+_bmad-output/test-artifacts/
