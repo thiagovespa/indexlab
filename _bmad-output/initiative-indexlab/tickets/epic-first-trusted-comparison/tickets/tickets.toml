@@ -1,0 +1,65 @@
+# Stories of epic-first-trusted-comparison, in build order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "An author sees their index beside binary search"
+description = "An author adds an index to an experiment, runs it on the 65,536-key dataset that ships with IndexLab, and gets one table with repeatable counters and time beside binary search. An index that gives a wrong answer is marked as failed, with one failing query and no numbers."
+verify = "From a fresh install, a person follows the guide and runs the example index, the broken index and binary search: two rows show numbers, with 17 comparisons per point lookup for binary search, and one shows wrong_answer with a failing query."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-15", "E01-REQ-44"]
+okrs = ["OKR-2", "OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = ["_bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md", "_bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/arch-epic-first-trusted-comparison.md", "_bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml"]
+references = ["architecture — _bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md (AD-2, AD-4, AD-5, AD-6, AD-7, AD-8, AD-10, AD-11, AD-12, AD-14)", "architecture — _bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/arch-epic-first-trusted-comparison.md (AD-15, AD-17, AD-18, AD-19, AD-21, AD-23, AD-24)", "contracts — _bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml"]
+after = []
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Every index gets an honest row, whatever goes wrong"
+description = "An index that crashes, hangs, does not build, rejects its input or needs too much memory gets its own outcome, and the other rows stand. Indexes without counters or with their own build command also join, and each passed pair gets a fingerprint."
+verify = "One experiment prints a separate row with the right outcome for a crashing, a hanging, a non-compiling, a parameter-rejecting and a memory-hungry index, and a passed row for an index without counters and for one with its own build command. A second run gives the same fingerprints."
+covers = ["E01-REQ-16", "E01-REQ-17", "E01-REQ-18", "E01-REQ-19", "E01-REQ-20", "E01-REQ-21", "E01-REQ-22", "E01-REQ-23", "E01-REQ-24", "E01-REQ-25", "E01-REQ-26", "E01-REQ-27", "E01-REQ-28", "E01-REQ-43"]
+okrs = ["OKR-1", "OKR-2"]
+invariants = ["INV-4", "INV-5"]
+context = ["_bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md", "_bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/arch-epic-first-trusted-comparison.md", "_bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml"]
+references = ["architecture — _bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md (AD-5, AD-9, AD-10, AD-13)", "architecture — _bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/arch-epic-first-trusted-comparison.md (AD-21, AD-25)", "contracts — _bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "An author compares on wiki with a B+tree"
+description = "An author fetches or imports the SOSD wiki dataset and compares their index with binary search and a B+tree at two node sizes, on 200 million keys. A person confirms the dataset terms on the Dataverse page and frees memory for the full run."
+verify = "The standard experiment with the example index added prints four passed rows on wiki, with counters and time for point lookups and range queries. The B+tree matches its golden counters on the 65,536-key dataset under GCC and Clang."
+covers = ["E01-REQ-29", "E01-REQ-30", "E01-REQ-31", "E01-REQ-32", "E01-REQ-33", "E01-REQ-34", "E01-REQ-35", "E01-REQ-36", "E01-REQ-37", "E01-REQ-38", "E01-REQ-39"]
+okrs = ["OKR-2", "OKR-3"]
+invariants = ["INV-4"]
+context = ["_bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md", "_bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/arch-epic-first-trusted-comparison.md", "_bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml"]
+references = ["architecture — _bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md (AD-4, AD-8, AD-12, AD-13)", "architecture — _bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/arch-epic-first-trusted-comparison.md (AD-16, AD-17, AD-20, AD-21, AD-22, AD-24)", "contracts — _bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml"]
+after = [2]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "CI confirms the counters on a second machine"
+description = "Every pushed change is built with GCC and Clang, and its counters are compared with the golden values of the 65,536-key dataset from the first story. A person creates the remote repository and connects it to a CI service."
+verify = "A pushed change turns CI green under both compilers, and a pushed change to one golden value turns it red."
+covers = ["E01-REQ-40", "E01-REQ-41", "E01-REQ-42"]
+okrs = ["OKR-1"]
+invariants = ["INV-3"]
+context = ["_bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md", "_bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/arch-epic-first-trusted-comparison.md", "_bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml"]
+references = ["architecture — _bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md (AD-3, AD-6)", "architecture — _bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/arch-epic-first-trusted-comparison.md (AD-24)", "contracts — _bmad-output/initiative-indexlab/tickets/epic-first-trusted-comparison/arch-epic-first-trusted-comparison/contract.yaml"]
+after = [3]
+hitl = true
+risk = "medium"
+refine = true

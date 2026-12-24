@@ -172,7 +172,7 @@ A plugin depends on the SDK only. The runner depends on the ABI only.
 
 - **Binds:** all
 - **Prevents:** Baselines that only run on a server, while the author works on a laptop.
-- **Rule:** The standard experiment uses the four SOSD datasets at 200 million 64-bit keys: `books`, `fb`, `osm` and `wiki`. Each process stays under 8 GB of memory at its peak, build included. The Python package requires 8 GB of available memory before each build or run, and records `not_run` when there is less. Larger datasets are allowed, but not promised. IndexLab hosts the reduced `books` and `osm` files, which keep every fourth key of the 800-million-key originals, once their CC0 terms are confirmed.
+- **Rule:** The standard experiment uses the four SOSD datasets at 200 million 64-bit keys: `books`, `fb`, `osm` and `wiki`. Each process has a memory limit of 40 bytes per key, with a minimum of 1 GB. That is 8 GB at 200 million keys. The peak of a process, index construction included, stays under that limit. The Python package requires that much available memory before each run and before each build that reads the dataset, warns the user before the first measurement, and records `not_run` when there is less. Larger datasets are allowed, but not promised. IndexLab hosts the reduced `books` and `osm` files, which keep every fourth key of the 800-million-key originals, once their CC0 terms are confirmed.
 - **Why:** The keys alone take 1.6 GB at 200 million and 6.4 GB at 800 million. The author runs the full experiments on a laptop with 15 GB.
 
 ### AD-14 — How time is measured

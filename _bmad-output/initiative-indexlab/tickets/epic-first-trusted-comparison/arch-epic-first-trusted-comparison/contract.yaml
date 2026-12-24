@@ -153,7 +153,7 @@ job:
     dataset_sha256: "string, must equal the hash in each query set header"
     query_sets[]: {name: string, path: string}
     index: "object, as in process_result, copied into it; the runner fills version from the plugin"
-    memory_limit_bytes: "integer, 8 GB minus the size of the key file"
+    memory_limit_bytes: "integer, 40 bytes per key with a minimum of 1000000000 bytes (AD-13), minus the size of the key file"
     variant: "timed | counted"
     params: "list of {name: string, value: string}"
     repeats: "integer"
@@ -178,6 +178,8 @@ process_result:
     size_in_bytes?: "integer"
     build_ns?: "integer, time inside create, timed variant only"
     peak_rss_bytes?: "integer"
+    cpu: "integer, the core the runner pinned"
+    warmup_passes: "integer"
     query_sets[]?:
       name: "string"
       count: "integer"
@@ -212,7 +214,7 @@ summary:
       results[]?: {query_set: string, median_pass_ns: integer, min_pass_ns: integer, max_pass_ns: integer, count: integer, "counters?": object}
       size_in_bytes?: "integer"
       build_ns?: "integer"
-      peak_rss_bytes?: "integer"
+      peak_rss_bytes?: "integer, from the timed process"
       counters_withheld?: "list of {query_set: string, counter: string, first: integer, second: integer}"
       fingerprint?: "string"
       process_results: "list of file names"

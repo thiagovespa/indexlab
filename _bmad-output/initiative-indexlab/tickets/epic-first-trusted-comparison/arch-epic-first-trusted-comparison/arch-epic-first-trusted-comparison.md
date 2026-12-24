@@ -41,7 +41,7 @@ Checked on the author's machine on 2026-12-24:
 | Fact | Consequence |
 |---|---|
 | Intel i5-1135G7, 4 cores, with AVX2 | It can run the `x86-64-v3` target |
-| 15 GB of memory, 3.2 GB available at the time | The 8 GB check in AD-13 would record `not_run` until memory is freed |
+| 15 GB of memory, 3.2 GB available at the time | The check in AD-13 asks for 8 GB on `wiki` and 1 GB on the 65,536-key dataset, so only `wiki` needs memory freed |
 | CMake 4.3.6, older than the spine's version | IndexLab installs its own CMake from PyPI |
 | Frequency governor is `powersave` | Affects how stable the timings are |
 
@@ -163,8 +163,8 @@ sequenceDiagram
   participant P as Python package
   participant R as Runner process
   participant X as Plugin
-  P->>P: verify checksums, check 8 GB available, build
-  P->>P: check 8 GB available again
+  P->>P: verify checksums, warn about pairs that lack memory (AD-13), build
+  P->>P: check available memory again
   P->>R: job file
   R->>R: map keys, load query sets, pin core, limit memory
   R->>X: create(keys, params)
@@ -184,12 +184,12 @@ For each pair of index configuration and dataset, the Python package runs one pr
 | What happens | Outcome | Reason |
 |---|---|---|
 | Compilation fails, or the plugin does not load, or its ABI version, variant or name is not the expected one | `build_failed` | Compiler log, or the load error |
-| Less than 8 GB available | `not_run` | `low_memory` |
+| Less memory available than AD-13 requires | `not_run` | `low_memory` |
 | Dataset or query set missing, or its checksum differs | `not_run` | `dataset_unavailable` or `query_set_unavailable` |
 | `create` rejects a parameter, rejects the keys, or runs out of memory | `not_run` | `invalid_param`, `unsupported_keys` or `out_of_memory` |
 | The plugin returns any other error | `crashed` | `last_error` text |
 | An answer differs from the ground truth | `wrong_answer` | None. The result carries the first failing query. |
-| The runner ends with any exit code but 0, even after it wrote a result | `crashed` | Signal or exit code. After a SIGKILL that IndexLab did not send: `killed, possibly by the system for lack of memory`. |
+| The runner ends with any exit code but 0, even after it wrote a result, or ends with 0 and leaves no valid result | `crashed` | Signal, exit code or `no result`. After a SIGKILL that IndexLab did not send: `killed, possibly by the system for lack of memory`. |
 | The process passes its timeout, and the Python package kills it | `timed_out` | The limit |
 | Both counted runs pass but their counters differ | `passed` | Counters withheld, with each difference named (INV-3). Time stays. |
 
@@ -267,7 +267,7 @@ For each pair of index configuration and dataset, the Python package runs one pr
 
 - **Binds:** the runner, E02
 - **Prevents:** A large index that the system kills, and that the report then shows as a crash.
-- **Rule:** Before `create`, the runner sets `RLIMIT_DATA` to 8 GB minus the size of the key file. An allocation above the limit fails, the plugin returns `INDEXLAB_ERR_OUT_OF_MEMORY`, and the outcome is `not_run`.
+- **Rule:** Before `create`, the runner sets `RLIMIT_DATA` to the memory limit of AD-13 minus the size of the key file. An allocation above the limit fails, the plugin returns `INDEXLAB_ERR_OUT_OF_MEMORY`, and the outcome is `not_run`.
 - **Why:** Linux grants more memory than it has, so without a limit the allocation succeeds and the process dies later.
 
 ## Stack
@@ -292,6 +292,7 @@ IndexLab installs CMake and Ninja from PyPI. The user then needs only a C++20 co
 | Contract index | The five contracts owned by E01 go from "To design" to "Designed", with a link to `contract.yaml` |
 | Contract index | Two new rows: query set file and run summary |
 | AD-12 | Record that queries skip keys with more than 100 matches (AD-17) |
+| AD-13 | Memory limit of 40 bytes per key with a minimum of 1 GB, instead of a fixed 8 GB, and a warning before the first measurement |
 | Explicitly deferred decisions | The rows on ABI signatures and B+tree layout are gone. The row on repeats and timeout stays until the first stable run. |
 
 **Epic ticket:** the open questions on `wiki` duplicates and on signatures, fields, batch size, node layout, repeats and timeout are answered here, and the ticket records them.
