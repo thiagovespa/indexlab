@@ -63,7 +63,7 @@ footer{padding:24px 24px 56px;color:var(--soft);font-size:.92rem}
 <div class="epics">
 <div class="card" id="E01" data-e="1"><h3>E01: First trusted comparison</h3><p>A native index runs against binary search and a B+tree on one SOSD dataset. The author gets a plain table with counters and time.</p><p class="soft">Needs nothing from another epic.</p><p class="done"><strong>Done when</strong> a deliberately broken index is caught and marked as failed.</p></div>
 <div class="card" id="E02" data-e="2"><h3>E02: Learned baselines</h3><p>PGM-index (original and instrumented) and RMI join the comparison.</p><p class="soft">Needs the plugin interface from E01.</p><p class="done"><strong>Done when</strong> the instrumented PGM-index gives the same answers as the original and meets the Passable band of <a href="#OKR-4">faithful PGM-index</a>.</p></div>
-<div class="card" id="E03" data-e="3"><h3>E03: A report a reviewer can reproduce</h3><p>All the SOSD datasets, the seeded generators, and a report that records versions, seeds and environment.</p><p class="soft">Needs E01 and E02.</p><p class="done"><strong>Done when</strong> one person outside the project reproduces a report from the documentation alone.</p></div>
+<div class="card" id="E03" data-e="3"><h3>E03: A report a reviewer can reproduce</h3><p>The four SOSD datasets, the seeded generators, and a report that records versions, seeds and environment.</p><p class="soft">Needs E01 and E02.</p><p class="done"><strong>Done when</strong> one person outside the project reproduces a report from the documentation alone.</p></div>
 </div>
 <p><strong>0.1 ships when E03 is done and every key result meets its Passable band.</strong> E01 comes first, because every other epic builds on the plugin interface it defines.</p></section>
 
@@ -73,7 +73,7 @@ footer{padding:24px 24px 56px;color:var(--soft);font-size:.92rem}
 <div data-e="1"><dt>1. Plug in (E01)</dt><dd>Installs IndexLab and implements the plugin interface for their index.</dd></div>
 <div data-e="1"><dt>2. Check (E01)</dt><dd>Runs the index against binary search and a B+tree, and fixes any wrong answer the oracle finds.</dd></div>
 <div data-e="2"><dt>3. Compare (E02)</dt><dd>Adds the learned baselines, PGM-index and RMI.</dd></div>
-<div data-e="3"><dt>4. Report (E03)</dt><dd>Runs the full experiment on the SOSD datasets and gets the report.</dd></div>
+<div data-e="3"><dt>4. Report (E03)</dt><dd>Runs the full experiment on the four SOSD datasets and gets the report.</dd></div>
 <div data-e="3"><dt>5. Defend (E03)</dt><dd>Attaches the report to the paper, and a reviewer reproduces it.</dd></div>
 </dl></section>
 
@@ -95,8 +95,8 @@ footer{padding:24px 24px 56px;color:var(--soft);font-size:.92rem}
 
 <section id="scope"><h2>Scope</h2>
 <div class="two">
-<div class="card"><h3>In 0.1</h3><ul><li>The plugin interface for indexes written in a native language, with counters and a correctness oracle behind it. Its design leaves room for traces, Python indexes and metric indexes.</li><li>Static, read-only workloads: point lookups and range queries</li><li>The SOSD datasets, plus synthetic generators published with their seeds</li><li>Baselines: binary search, B+tree, PGM-index (instrumented and original) and RMI (original, wall-clock time only)</li><li>The reproducible report and comparison table</li></ul></div>
-<div class="card"><h3>Later</h3><ul><li>Release 0.2: indexes written in Python, and a minimal Explorer that replays one trace at a time on small datasets</li><li>The metric family, next in line, including the M-tree and the Slim-tree</li><li>Then multidimensional, then approximate vector, and comparison across families</li><li>A public gallery of reproducible reports, with no overall position, once other people have reports to show</li><li>Inserts, deletes and updates</li><li>Side-by-side comparison, a browser playground and exports in the Explorer</li><li>Multi-metric indexing, database adapters and persistence</li></ul></div>
+<div class="card"><h3>In 0.1</h3><ul><li>The plugin interface for indexes written in a native language, with counters and a correctness oracle behind it. Its design leaves room for traces, Python indexes and metric indexes.</li><li>Static, read-only workloads: point lookups and range queries</li><li>Four SOSD datasets (books, fb, osm and wiki), each at 200 million 64-bit keys, plus synthetic generators published with their seeds</li><li>Baselines: binary search, B+tree, PGM-index (instrumented and original) and RMI (original, wall-clock time only)</li><li>The reproducible report and comparison table</li></ul></div>
+<div class="card"><h3>Later</h3><ul><li>Release 0.2: indexes written in Python, and a minimal Explorer that replays one trace at a time on small datasets</li><li>The metric family, next in line, including the M-tree and the Slim-tree</li><li>Then multidimensional, then approximate vector, and comparison across families</li><li>A public gallery of reproducible reports, with no overall position, once other people have reports to show</li><li>The larger SOSD datasets, up to 800 million keys, which do not fit the 16 GB machine that 0.1 is designed for</li><li>Inserts, deletes and updates</li><li>Side-by-side comparison, a browser playground and exports in the Explorer</li><li>Multi-metric indexing, database adapters and persistence</li></ul></div>
 </div>
 <p style="margin-top:20px"><strong>Never:</strong> a public ranking by wall-clock time, or a database.</p>
 <h3>What 0.2 must show</h3>
@@ -132,18 +132,18 @@ footer{padding:24px 24px 56px;color:var(--soft);font-size:.92rem}
 <section id="open"><h2>Still to decide</h2>
 <div class="wrap" tabindex="0" role="region" aria-label="Open questions table"><table><thead><tr><th scope="col">Question</th><th scope="col">Settled by</th><th scope="col">Needed</th></tr></thead><tbody>
 <tr data-e="2"><td>OQ-1: How much work is an instrumented PGM-index?</td><td>The author, with a short trial</td><td>Before E02 starts</td></tr>
-<tr data-e="1"><td>OQ-2: INV-3 compares two runs. What covers identical counters on different machines?</td><td>Architecture</td><td>Before E01 starts</td></tr>
-<tr data-e="1"><td>OQ-3: Which core language, and which native languages can an index use?</td><td>Architecture</td><td>Before E01 starts</td></tr>
-<tr data-e="1"><td>OQ-4: SOSD's code is GPL-3.0. Can IndexLab reuse any of it, and under which terms are the datasets published?</td><td>The author</td><td>Before E01 ships a dataset</td></tr>
+<tr data-e="1"><td>OQ-4: Under which terms are the SOSD datasets published? DataCite lists them as CC0, and the Dataverse page still has to confirm it. IndexLab reuses none of SOSD's code, which is GPL-3.0.</td><td>The author</td><td>Before E01 ships a dataset</td></tr>
 <tr data-e="3"><td>OQ-5: Which published comparison of one-dimensional indexes does OKR-2 repeat? It has to be read-only and share datasets and baselines with 0.1.</td><td>The author</td><td>Before E03 starts</td></tr>
-<tr data-e="3"><td>OQ-6: The SOSD sets hold 200 million to 800 million keys. What machine does a reproduction need, and is a smaller set offered?</td><td>E03</td><td>When E03 starts</td></tr>
-</tbody></table></div></section>
+<tr data-e="3"><td>OQ-6: 0.1 is designed for a machine with 16 GB of memory. Is a smaller set also offered for a quick reproduction?</td><td>E03</td><td>When E03 starts</td></tr>
+</tbody></table></div>
+<h3 style="margin-top:22px">Settled by the architecture</h3>
+<ul><li><strong>Identical counters across machines (OQ-2):</strong> 0.1 promises them on Linux x86-64. Each report carries a fingerprint that another machine can check.</li><li><strong>Core language (OQ-3):</strong> C++20. An index can use any native language that exports the C interface.</li></ul></section>
 
 <section id="risks" style="border:0"><h2>Risks</h2>
 <dl class="rows">
 <div><dt>0.1 never ships</dt><dd>One person builds everything, with no date. 0.1 stops at three epics, and each one ends in something the author can use.</dd></div>
 <div><dt>Reviewers do not trust an unknown tool</dt><dd>Original PGM-index and RMI code, OKR-4, INV-4, and a counter-metric on these objections.</dd></div>
-<div data-e="1"><dt>The interface has to be redone</dt><dd>The architecture checks it on paper against a trace, a Python index and an M-tree before E01 fixes it.</dd></div>
+<div data-e="1"><dt>The interface has to be redone</dt><dd>The architecture checked it on paper against a trace, a Python index and an M-tree. E01 confirms it in code.</dd></div>
 <div><dt>Few newcomers without the Explorer</dt><dd>Accepted. The Explorer goes to 0.2.</dd></div>
 </dl></section>
 </main>

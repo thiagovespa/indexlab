@@ -1,7 +1,7 @@
 ---
 type: initiative
 title: "IndexLab"
-sources: [_bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/brief-indexlab-2026-09-25.md, _bmad-output/initiative-indexlab/prd-indexlab-0-1/prd-indexlab-0-1.md]
+sources: [_bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/brief-indexlab-2026-09-25.md, _bmad-output/initiative-indexlab/prd-indexlab-0-1/prd-indexlab-0-1.md, _bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md]
 companions: [_bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/addendum.md]
 ---
 
@@ -25,6 +25,7 @@ Index builders can defend a new index's competitiveness with a reproducible comp
 ## References
 
 - prd — _bmad-output/initiative-indexlab/prd-indexlab-0-1/prd-indexlab-0-1.md, release 0.1
+- architecture — _bmad-output/initiative-indexlab/arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md, release 0.1
 - brief — _bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/brief-indexlab-2026-09-25.md
 - companion — _bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/addendum.md, dataset and baseline survey
 

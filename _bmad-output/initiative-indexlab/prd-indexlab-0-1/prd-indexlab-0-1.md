@@ -58,7 +58,7 @@ Counter-metric for OKR-2: reviewer objections to IndexLab itself, as an unknown 
 
 - The plugin interface for indexes written in a native language, with counters and a correctness oracle behind it. Its design leaves room for traces, Python indexes and metric indexes.
 - Static, read-only workloads: point lookups and range queries.
-- The SOSD datasets, plus synthetic generators published with their seeds.
+- Four SOSD datasets (`books`, `fb`, `osm` and `wiki`), each at 200 million 64-bit keys, plus synthetic generators published with their seeds.
 - Baselines: binary search, B+tree, PGM-index (instrumented and original) and RMI (original, wall-clock time only).
 - The reproducible report and comparison table.
 
@@ -68,6 +68,7 @@ Counter-metric for OKR-2: reviewer objections to IndexLab itself, as an unknown 
 - The metric family, including the M-tree and the Slim-tree. It is the next family.
 - The multidimensional family, then the approximate vector family, and comparison across families.
 - A public gallery of reproducible reports, with counters per dataset and no overall position. It starts when other people have reports to show.
+- The larger SOSD datasets, up to 800 million keys. They do not fit the 16 GB machine that 0.1 is designed for.
 - Inserts, deletes and updates.
 - Side-by-side comparison, a browser playground and exports in the Explorer.
 - Multi-metric indexing, database adapters and persistence.
@@ -123,7 +124,7 @@ Seams with systems outside IndexLab:
 | 1 | Installs IndexLab and implements the plugin interface for their index | E01 |
 | 2 | Runs the index against binary search and a B+tree, and fixes any wrong answer the oracle finds | E01 |
 | 3 | Adds the learned baselines, PGM-index and RMI | E02 |
-| 4 | Runs the full experiment on the SOSD datasets and gets the report | E03 |
+| 4 | Runs the full experiment on the four SOSD datasets and gets the report | E03 |
 | 5 | Attaches the report to the paper, and a reviewer reproduces it | E03 |
 
 ## Capabilities Matrix
@@ -150,7 +151,7 @@ Completes CAP-4. PGM-index (original and instrumented) and RMI join the comparis
 
 ### E03: A report a reviewer can reproduce
 
-Completes CAP-2 and CAP-5: all the SOSD datasets, the seeded generators and a report that records versions, seeds and environment. Done when one person outside the project reproduces a report from the documentation alone. Moves OKR-1, OKR-2 and OKR-3. Needs E01 and E02.
+Completes CAP-2 and CAP-5: the four SOSD datasets, the seeded generators and a report that records versions, seeds and environment. Done when one person outside the project reproduces a report from the documentation alone. Moves OKR-1, OKR-2 and OKR-3. Needs E01 and E02.
 
 IndexLab 0.1 ships when E03 is done and every OKR meets its Passable band.
 
@@ -166,15 +167,18 @@ These two go to release 0.2. They get their own requirements and OKRs then.
 | ID | Question | Settled by | Needed by |
 |---|---|---|---|
 | OQ-1 | **Cost of an instrumented PGM-index:** how much work is it? | The author, with a short trial | Before E02 starts |
-| OQ-2 | **Identical counters across machines:** [the repeatable-counters rule (INV-3)](#invariants) compares two runs. What covers different machines? | Architecture | Before E01 starts |
-| OQ-3 | **Core language:** which one, and which native languages can an index use? | Architecture | Before E01 starts |
-| OQ-4 | **SOSD licensing:** SOSD's code is GPL-3.0. Can IndexLab reuse any of it, and under which terms are the datasets published? | The author | Before E01 ships a dataset |
+| OQ-4 | **SOSD licensing:** under which terms are the datasets published? DataCite lists them as CC0, and the Dataverse page still has to confirm it. IndexLab reuses none of SOSD's code, which is GPL-3.0. | The author | Before E01 ships a dataset |
 | OQ-5 | **The paper to repeat:** which published comparison of one-dimensional indexes does OKR-2 use? It has to be read-only and share datasets and baselines with 0.1. | The author | Before E03 starts |
-| OQ-6 | **Reviewer's machine:** the SOSD sets hold 200 million to 800 million keys. What machine does a reproduction need, and is a smaller set offered? | E03 | When E03 starts |
+| OQ-6 | **Smaller set for reviewers:** 0.1 is designed for a machine with 16 GB of memory. Is a smaller set also offered for a quick reproduction? | E03 | When E03 starts |
+
+The [0.1 architecture](../arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md) settled two questions:
+
+- **Identical counters across machines (OQ-2):** 0.1 promises them on Linux x86-64. Each report carries a fingerprint that another machine can check.
+- **Core language (OQ-3):** C++20. An index can use any native language that exports the C interface.
 
 | Risk | What is being done |
 |---|---|
 | One person builds everything, with no date, and 0.1 never ships. | 0.1 stops at three epics, and each one ends in something the author can use. |
 | Reviewers do not trust an unknown tool. | Original PGM-index and RMI code, OKR-4, INV-4, and a counter-metric on these objections. |
-| The interface defined in E01 does not fit traces, Python or the metric family, and has to be redone. | The architecture checks it on paper against a trace, a Python index and an M-tree before E01 fixes it. |
+| The interface defined in E01 does not fit traces, Python or the metric family, and has to be redone. | The [architecture](../arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md#design-paradigm-and-boundaries) checked it on paper against a trace, a Python index and an M-tree. E01 confirms it in code. |
 | Without the Explorer, 0.1 convinces reviewers but attracts few newcomers. | Accepted. The Explorer goes to 0.2. |
