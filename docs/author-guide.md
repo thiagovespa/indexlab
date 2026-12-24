@@ -134,23 +134,26 @@ Experiment first_comparison
 
 Dataset:    small_65536 version 1
 Query sets: point_20k version 1, range_10k version 1
+IndexLab:   0.1.0.dev0
 Compiler:   c++ (Gentoo 16.2.1_p20260926 p1) 16.2.1 20260926
 Flags:      -std=c++20 -O3 -march=x86-64-v3 -ffp-contract=off -fPIC
-IndexLab:   0.1.0.dev0
 
 Query results
 query set  index          version  params  outcome  median ns  min ns  max ns  key_comparisons  details
 ---------  -------------  -------  ------  -------  ---------  ------  ------  ---------------  -------
-point_20k  binary_search  1.0.0    -       passed        24.6    24.5    29.6               17
-point_20k  my_index       1.0.0    -       passed        24.3    24.1    24.5               18
-range_10k  binary_search  1.0.0    -       passed        44.3    44.1    45.4           33.990
-range_10k  my_index       1.0.0    -       passed        46.4    46.4    47.8           35.989
+point_20k  binary_search  1.0.0    -       passed        24.6    24.5    26.3               17
+point_20k  my_index       1.0.0    -       passed        23.4    21.3    26.5               18
+range_10k  binary_search  1.0.0    -       passed        39.3    39.2    46.2           33.990
+range_10k  my_index       1.0.0    -       passed        41.9    41.9    43.0           35.989
 
 Cost of each index
 index          version  params  size bytes  build ms  peak memory MB
 -------------  -------  ------  ----------  --------  --------------
-binary_search  1.0.0    -                0     0.000             5.0
-my_index       1.0.0    -            2,048     0.004             5.1
+binary_search  1.0.0    -                0     0.000             5.2
+my_index       1.0.0    -            2,048     0.006             5.3
+
+Fingerprint of 2 of 2 results of the experiment:
+2a0b731ec7bf61ac78ebaeae0dd9b29ba675cf881133455545c69de5395379ec
 
 Queries are independent: an index finishes one query before it starts the next.
 A range time covers finding both ends of the range. It covers no scan of the keys between them.
@@ -163,6 +166,7 @@ How to read it:
 - **outcome:** `passed` means that every answer of every pass was correct.
 - **median ns, min ns, max ns:** nanoseconds per query over 5 measured passes, after one warm-up pass.
 - **key_comparisons:** the average number of times a query was compared with a stored key. Binary search on 65,536 keys always makes 17. A range query searches for both ends, so it makes 34. A range that ends at the largest 64-bit key needs one search only, which is why the average is a little lower.
+- **Fingerprint:** the same code in every run that gives the same answers and counters, also on another machine. [Fingerprints](fingerprint.md) says what goes into it.
 - **size bytes, build ms, peak memory MB:** what the index costs. `size bytes` is the number your class returns.
 
 IndexLab compiles each index twice. The timed variant has no counter code, so counting never slows the measured time.
@@ -222,6 +226,18 @@ query set  index          version  params  outcome       median ns  min ns  max 
 
 A wrong answer is a result, so the command still ends with exit code 0.
 
+Other failures work the same way. The index gets one row with its outcome and the reason, and IndexLab goes on with the next one:
+
+| Outcome | Meaning |
+|---|---|
+| `wrong_answer` | One answer was wrong. |
+| `crashed` | The index crashed, ended the process or returned an unexpected error. |
+| `timed_out` | One process ran longer than `timeout_seconds`. |
+| `build_failed` | The index did not compile or load, or its name is not the one in the experiment. The full compiler output is in `logs/`. |
+| `not_run` | `invalid_param` or `unsupported_keys`: the index rejected its input. `out_of_memory`: it needed more than its limit. `low_memory`: the machine had too little memory available. `dataset_unavailable` or `query_set_unavailable`: a data file is missing or changed. |
+
+A mistake in the experiment file itself, such as a source file that does not exist, stops the run before anything is measured.
+
 ## 7. Bring your own index
 
 Change `my_index.cpp`, or add an `[[index]]` entry for each new index.
@@ -248,7 +264,7 @@ indexlab_positions range(uint64_t low, uint64_t high, Counters& counters) const;
 indexlab::NodeInfo node_info() const { return {"a block of 256 keys", 2048}; }
 ```
 
-**Parameters.** Read them in the constructor with `params.get_u64("block_size", 256)` or `params.get_string("mode", "fast")`. Each table in `params` is one configuration, with its own rows. A parameter that the constructor does not read is an error.
+**Parameters.** Read them in the constructor with `params.get_u64("block_size", 256)` or `params.get_string("mode", "fast")`. Each table in `params` is one configuration, with its own rows. A parameter that the constructor does not read ends in `not_run`. To reject a value, throw `indexlab::InvalidParam("why")`. To reject a dataset, throw `indexlab::UnsupportedKeys("why")`.
 
 ```toml
 [[index]]
@@ -257,9 +273,24 @@ sources = ["my_index.cpp"]
 params = [{ block_size = 64 }, { block_size = 1024 }]
 ```
 
+**No counters.** To measure time only, write a plain class instead of a template, leave out the `Counters&` arguments, and register it with `INDEXLAB_REGISTER_UNCOUNTED(MyIndex, "my_index", "1.0.0")`. Then add `counters = false` to its `[[index]]` entry.
+
+**Other languages.** An index can be any shared library that exports the C interface in `indexlab/abi.h`. Give the command that builds it, and state the compiler and flags for the table:
+
+```toml
+[[index]]
+name = "my_c_index"
+sources = ["my_c_index.c"]
+build_command = ["cc", "-O3", "-shared", "-fPIC", "-I{include}", "-DVARIANT_{variant}", "my_c_index.c", "-o", "{output}"]
+compiler = "gcc 13.3"
+compiler_flags = "-O3"
+```
+
+IndexLab runs the command in the folder of the experiment, once for each variant. It replaces `{variant}` with `timed` or `counted`, `{output}` with the file to write, and `{include}` with the folder that holds `indexlab/abi.h`. The command runs without a shell. With `counters = false` it runs for `timed` only.
+
 **Several files.** List every `.cpp` file in `sources`. Put headers in a folder of their own and list it, as in `include_dirs = ["include"]`. IndexLab records a checksum of the sources and of every file in those folders. It does not record a header outside them. The folder must not contain the experiment file, so `"."` is not allowed.
 
-**Rules.** Finish one query before you start the next. Start no threads in a lookup.
+**Rules.** Finish one query before you start the next. Start no threads in a lookup. Use no more memory than the limit: 40 bytes per key and at least 1 GB, for the keys, the queries and the index together.
 
 ## 8. Settings and files
 
@@ -274,7 +305,7 @@ compiler = "clang++"   # default: c++
 cpu = 2                # default: the last core this process may use
 ```
 
-IndexLab compiles every index of a run with the same compiler and flags, and prints both. Compare times only within one run.
+IndexLab compiles every index of a run with the same compiler and flags, and prints both. An index with its own `build_command` is the exception: the table prints the compiler and flags you state for it, and its time also reflects that difference. Compare times only within one run.
 
 Each run creates a folder `runs/<experiment>-<UTC time>/` where you started the command:
 
@@ -288,5 +319,3 @@ Each run creates a folder `runs/<experiment>-<UTC time>/` where you started the 
 Compiled indexes are kept in `~/.local/share/indexlab`. Set `INDEXLAB_HOME` to use another folder.
 
 `indexlab build experiment.toml` only compiles, which is a quick check for compiler errors.
-
-In this version, an index that crashes, does not compile or rejects its input stops the run with an error message.

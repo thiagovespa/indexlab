@@ -138,7 +138,7 @@ experiment:
       sources?: "list of source files, relative to the experiment file; absent for a shipped baseline, required otherwise"
       counters?: "boolean, default true; false means the plugin exports only the timed variant. A shipped baseline states this in its own manifest."
       include_dirs?: "list of directories"
-      build_command?: "list of strings, for other languages; receives {variant} and {output}"
+      build_command?: "list of strings, for other languages; runs in the folder of the experiment, once per variant; receives {variant}, {output} and {include}, the folder that holds indexlab/abi.h"
       compiler?: "string, required with build_command"
       compiler_flags?: "string, required with build_command"
       params?: "list of tables; each table is one index configuration; default one empty table; values are integers or strings, and integers become decimal strings"

@@ -25,11 +25,11 @@ class QuerySetFile:
 
 @dataclass(frozen=True)
 class Dataset:
-    """A dataset whose files match the checksums of the catalog."""
-
     entry: CatalogDataset
     path: Path
     query_sets: list[QuerySetFile]
+    # Why the files cannot be used. None when all of them match the catalog.
+    problem: str | None
 
 
 def load_catalog() -> Catalog:
@@ -54,15 +54,16 @@ def open_dataset(wanted: DatasetEntry) -> Dataset:
     catalog = load_catalog()
     entry = _find(catalog.dataset, "dataset", wanted.name, wanted.version)
     folder = dataset_folder(entry.name)
-    path = _verified(folder / "keys.bin", entry.sha256)
+    path = folder / "keys.bin"
+    problem = _problem("dataset_unavailable", path, entry.sha256)
     of_dataset = [q for q in catalog.query_set if q.dataset == entry.name]
     query_sets = []
     for ref in wanted.query_sets:
         found = _find(of_dataset, f"query set of {entry.name}", ref.name, ref.version)
-        query_sets.append(
-            QuerySetFile(found, _verified(folder / f"{found.name}.bin", found.sha256))
-        )
-    return Dataset(entry, path, query_sets)
+        file = QuerySetFile(found, folder / f"{found.name}.bin")
+        query_sets.append(file)
+        problem = problem or _problem("query_set_unavailable", file.path, found.sha256)
+    return Dataset(entry, path, query_sets, problem)
 
 
 def generate_query_set(generator: Path, entry: CatalogQuerySet, keys: Path, out: Path) -> None:
@@ -79,9 +80,10 @@ def _find(entries, what: str, name: str, version: str):
     raise IndexlabError(f"no {what} named {name}, version {version}. The catalog has: {known}")
 
 
-def _verified(path: Path, sha256: str) -> Path:
-    if not path.is_file():
-        raise IndexlabError(f"missing data file {path}")
-    if file_sha256(path) != sha256:
-        raise IndexlabError(f"{path} does not match the checksum of the catalog")
-    return path
+def _problem(reason: str, path: Path, sha256: str) -> str | None:
+    try:
+        if file_sha256(path) == sha256:
+            return None
+        return f"{reason}: {path} does not match the checksum of the catalog"
+    except OSError as error:
+        return f"{reason}: cannot read {path}: {error.strerror}"

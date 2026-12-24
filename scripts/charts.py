@@ -11,7 +11,7 @@ from html import escape
 from pathlib import Path
 
 from indexlab.models import Pair, PairQuerySetResult, Summary
-from indexlab.table import NOTES, describe_counters, describe_failure
+from indexlab.table import NOTES, describe_counters, describe_failure, own_builds
 
 STYLE = """
 body { background: var(--background, light-dark(#fff, #191919)); margin: 0;
@@ -69,7 +69,9 @@ def page(summary: Summary) -> str:
     title = f"Experiment {summary.experiment.name}"
     body = [f"<h1>{escape(title)}</h1>"]
     for dataset in dict.fromkeys(pair.dataset for pair in summary.pairs):
-        body += _dataset([pair for pair in summary.pairs if pair.dataset == dataset])
+        body += _dataset(
+            [pair for pair in summary.pairs if pair.dataset == dataset], own_builds(summary)
+        )
     body += ["<h2>Notes</h2>", *(f'<p class="quiet">{escape(note)}</p>' for note in NOTES)]
     return (
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
@@ -81,10 +83,17 @@ def page(summary: Summary) -> str:
     )
 
 
-def _dataset(pairs: list[Pair]) -> list[str]:
+def _dataset(pairs: list[Pair], built_by_author: set[str]) -> list[str]:
     origin = pairs[0].origin
     passed = [pair for pair in pairs if pair.outcome == "passed"]
-    about = f"{origin.dataset.name} version {origin.dataset.version} · {origin.compiler}"
+    about = f"{origin.dataset.name} version {origin.dataset.version}"
+    compilers = {
+        f"{p.index.name}: {p.origin.compiler}"
+        if p.index.name in built_by_author
+        else p.origin.compiler
+        for p in pairs
+    }
+    about = " · ".join([about, *sorted(compilers)])
     lines = [f'<p class="quiet">{escape(about)}</p>']
     # One scale for every query set, so the panels of a measure can be compared.
     results = [result for pair in passed for result in pair.results]
@@ -100,7 +109,7 @@ def _dataset(pairs: list[Pair]) -> list[str]:
     lines += _panels(passed, lambda pair, result: _comparison_row(pair, result, most))
     for pair in pairs:
         if pair.outcome != "passed":
-            details = describe_failure(pair.failing_query) if pair.failing_query else pair.reason
+            details = describe_failure(pair)
             text = f"<b>{escape(_name(pair))}: {pair.outcome}</b><br>{escape(details)}"
             lines.append(f'<p class="failed">{text}<br><span class="quiet">No numbers.</span></p>')
     if passed:

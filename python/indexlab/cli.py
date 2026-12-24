@@ -38,7 +38,10 @@ def main() -> None:
 @_experiment
 def build(experiment: Path) -> None:
     """Compile the runner and every index of EXPERIMENT."""
-    build_experiment(experiment, _progress)
+    indexes = build_experiment(experiment, _progress).indexes
+    failed = [index.source.name for index in indexes if index.failure]
+    if failed:
+        raise IndexlabError(f"these indexes do not build: {', '.join(failed)}")
 
 
 @main.command()
@@ -46,7 +49,7 @@ def build(experiment: Path) -> None:
 def run(experiment: Path) -> None:
     """Build what is missing, measure EXPERIMENT and print the table.
 
-    An index that gives a wrong answer is a result, not an error: the exit code is 0.
+    An index that fails is a result, not an error: the exit code is 0.
     """
     summary, folder = run_experiment(experiment, _progress)
     click.echo(render(summary), nl=False)

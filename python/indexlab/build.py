@@ -4,6 +4,8 @@ import fcntl
 import hashlib
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import tomllib
@@ -25,6 +27,19 @@ COMPILER_FLAGS = "-std=c++20 -O3 -march=x86-64-v3 -ffp-contract=off -fPIC"
 _SOURCE_SUFFIXES = {".cc", ".cpp", ".cxx"}
 
 
+class BuildFailed(IndexlabError):
+    """A build that did not work. `reason` is one line, and the log has the rest."""
+
+    def __init__(self, name: str, output: str, log: Path):
+        lines = [line.strip() for line in output.splitlines() if line.strip()] or ["no output"]
+        errors = [
+            line for line in lines if re.search(r"error(\[\w+\])?:|undefined reference", line)
+        ]
+        self.reason = (errors or lines[-1:])[0]
+        self.log = log
+        super().__init__("\n".join([f"{name} does not build:", *lines[-40:], f"Log: {log}"]))
+
+
 @dataclass(frozen=True)
 class Compiler:
     path: str
@@ -40,12 +55,13 @@ class IndexSource:
     sources: list[Path]
     include_dirs: list[Path]
     sha256: str
+    counters: bool
 
 
 @dataclass(frozen=True)
 class BuiltPlugin:
     timed: Path
-    counted: Path
+    counted: Path | None  # None for an index without counters
     log: Path
 
 
@@ -70,11 +86,6 @@ def baselines() -> list[str]:
 
 
 def find_source(entry: IndexEntry, experiment_folder: Path) -> IndexSource:
-    if entry.build_command or entry.compiler or entry.compiler_flags or not entry.counters:
-        raise IndexlabError(
-            f"index {entry.name}: this version of IndexLab does not support build_command, "
-            "compiler, compiler_flags or counters = false"
-        )
     if entry.sources is None:
         return _baseline_source(entry)
 
@@ -83,10 +94,10 @@ def find_source(entry: IndexEntry, experiment_folder: Path) -> IndexSource:
     for source in sources:
         if not source.is_file():
             raise IndexlabError(f"index {entry.name}: no source file {source}")
-        if source.suffix not in _SOURCE_SUFFIXES:
+        if entry.build_command is None and source.suffix not in _SOURCE_SUFFIXES:
             raise IndexlabError(
                 f"index {entry.name}: {source.name} is not a C++ source file "
-                f"({', '.join(sorted(_SOURCE_SUFFIXES))})"
+                f"({', '.join(sorted(_SOURCE_SUFFIXES))}). Other languages need a build_command"
             )
     for folder in include_dirs:
         if not folder.is_dir():
@@ -99,7 +110,7 @@ def find_source(entry: IndexEntry, experiment_folder: Path) -> IndexSource:
             )
     files = sources + [path for folder in include_dirs for path in _files_under(folder)]
     sha256 = source_sha256(files, experiment_folder)
-    return IndexSource(entry.name, "original", sources, include_dirs, sha256)
+    return IndexSource(entry.name, "original", sources, include_dirs, sha256, entry.counters)
 
 
 def source_sha256(files: list[Path], base: Path) -> str:
@@ -126,7 +137,7 @@ def build_generator(compiler: Compiler) -> Path:
 def build_plugin(
     source: IndexSource, compiler: Compiler, copy_to: Path | None = None
 ) -> BuiltPlugin:
-    """Builds both variants. A run copies them, so that a later build cannot replace them."""
+    """Builds the variants. A run copies them, so that a later build cannot replace them."""
     root = resources.root()
     project = root / "native" / "plugin"
     options = {
@@ -135,9 +146,57 @@ def build_plugin(
         "INDEXLAB_INCLUDE_DIRS": ";".join(str(path.absolute()) for path in source.include_dirs),
     }
     inputs = [root / "include", project, *source.sources, *source.include_dirs]
-    folder = _build(source.name, project, compiler, ["timed", "counted"], inputs, options, copy_to)
-    libraries = copy_to or folder
-    return BuiltPlugin(libraries / "timed.so", libraries / "counted.so", folder / "build.log")
+    variants = _variants(source)
+    folder = _build(source.name, project, compiler, variants, inputs, options, copy_to)
+    return _built_plugin(source, copy_to or folder, folder / "build.log")
+
+
+def run_build_command(
+    source: IndexSource, command: list[str], experiment_folder: Path, out: Path | None = None
+) -> BuiltPlugin:
+    """Builds an index with the command of its author, once per variant."""
+    out = out or home() / "build" / f"{source.name}-command"
+    out.mkdir(parents=True, exist_ok=True)
+    log_path = out / "build.log"
+    log_path.write_text("")
+    for variant in _variants(source):
+        output = out / f"{variant}.so"
+        output.unlink(missing_ok=True)
+        values = {"variant": variant, "output": output, "include": resources.root() / "include"}
+        arguments = []
+        for argument in command:
+            for name, value in values.items():
+                argument = argument.replace(f"{{{name}}}", str(value))
+            arguments.append(argument)
+        with log_path.open("a", encoding="utf-8") as log:
+            log.write(f"{shlex.join(arguments)}\n")
+            log.flush()
+            try:
+                code = subprocess.run(
+                    arguments,
+                    cwd=experiment_folder,
+                    stdin=subprocess.DEVNULL,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    check=False,
+                ).returncode
+            except OSError as error:
+                log.write(f"error: cannot start the build command: {error}\n")
+                code = 1
+            if code == 0 and not output.is_file():
+                log.write(f"error: the build command left no {output}\n")
+        if code != 0 or not output.is_file():
+            raise BuildFailed(source.name, log_path.read_text("utf-8", "replace"), log_path)
+    return _built_plugin(source, out, log_path)
+
+
+def _variants(source: IndexSource) -> list[str]:
+    return ["timed", "counted"] if source.counters else ["timed"]
+
+
+def _built_plugin(source: IndexSource, folder: Path, log: Path) -> BuiltPlugin:
+    counted = folder / "counted.so" if source.counters else None
+    return BuiltPlugin(folder / "timed.so", counted, log)
 
 
 def _baseline_source(entry: IndexEntry) -> IndexSource:
@@ -148,11 +207,13 @@ def _baseline_source(entry: IndexEntry) -> IndexSource:
         )
     if entry.include_dirs:
         raise IndexlabError(f"index {entry.name}: include_dirs needs sources")
+    if not entry.counters:
+        raise IndexlabError(f"index {entry.name} is a baseline of IndexLab and has counters")
     folder = resources.root() / "baselines" / entry.name
     manifest = tomllib.loads((folder / "manifest.toml").read_text("utf-8"))
     sources = [folder / source for source in manifest["sources"]]
     sha256 = source_sha256(_files_under(folder), folder)
-    return IndexSource(entry.name, "indexlab", sources, [], sha256)
+    return IndexSource(entry.name, "indexlab", sources, [], sha256, manifest["counters"])
 
 
 def _files_under(folder: Path, above: tuple[Path, ...] = ()) -> list[Path]:
@@ -210,17 +271,15 @@ def _build(
     log_path = folder / "build.log"
     with (folder / "lock").open("w") as lock, log_path.open("a", encoding="utf-8") as log:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        earlier = log_path.stat().st_size
         commands = [compile_] if (folder / "build.ninja").exists() else [configure, compile_]
         for command in commands:
             result = subprocess.run(
                 command, env=environment, stdout=log, stderr=subprocess.STDOUT, check=False
             )
             if result.returncode != 0:
-                log.flush()
-                tail = log_path.read_text("utf-8", "replace").splitlines()[-40:]
-                raise IndexlabError(
-                    "\n".join([f"{name} does not build:", *tail, f"Log: {log_path}"])
-                )
+                output = log_path.read_bytes()[earlier:].decode("utf-8", "replace")
+                raise BuildFailed(name, output, log_path)
         if copy_to:  # while the lock keeps other builds away
             copy_to.mkdir(parents=True)
             for target in targets:

@@ -14,6 +14,8 @@
 //   indexlab_positions range(uint64_t low, uint64_t high, Counters& counters) const;
 //   indexlab::NodeInfo node_info() const;                  // turns on node_accesses
 //   static constexpr std::array<const char*, N> counter_names;  // raised with add(slot)
+//
+// An index without counters is a plain class, registered with INDEXLAB_REGISTER_UNCOUNTED.
 #ifndef INDEXLAB_PLUGIN_H
 #define INDEXLAB_PLUGIN_H
 
@@ -118,6 +120,38 @@ inline uint64_t lower_bound(const uint64_t* keys, uint64_t count, uint64_t query
 }
 
 namespace detail {
+
+// Gives a class without counters the shape the adapter expects.
+template <class Index>
+struct Uncounted {
+  // Loose on purpose, as in Adapter.
+  static constexpr bool kHasRange = requires(Index& index) {
+    index.range(uint64_t{}, uint64_t{});
+  } || requires { &Index::range; };
+  static constexpr bool kHasNodeInfo = requires(Index& index) { index.node_info(); } ||
+                                       requires { &Index::node_info; };
+
+  template <class Counters>
+  class WithCounters {
+   public:
+    WithCounters(std::span<const uint64_t> keys, const Params& params) : index_(keys, params) {}
+    uint64_t lower_bound(uint64_t key, Counters&) const { return index_.lower_bound(key); }
+    uint64_t size_in_bytes() const { return index_.size_in_bytes(); }
+    indexlab_positions range(uint64_t low, uint64_t high, Counters&) const
+      requires(kHasRange)
+    {
+      return index_.range(low, high);
+    }
+    NodeInfo node_info() const
+      requires(kHasNodeInfo)
+    {
+      return index_.node_info();
+    }
+
+   private:
+    Index index_;
+  };
+};
 
 #ifdef INDEXLAB_COUNTED
 
@@ -357,5 +391,15 @@ class Adapter {
         ::indexlab::detail::Adapter<Class>::describe(name, version);  \
     return &plugin;                                                   \
   }
+
+// Class is not a template, and its methods take no Counters. The experiment sets
+// counters = false for this index, so only the timed variant is built.
+#ifdef INDEXLAB_COUNTED
+#define INDEXLAB_REGISTER_UNCOUNTED(Class, name, version) \
+  static_assert(false, "an index without counters needs `counters = false` in the experiment");
+#else
+#define INDEXLAB_REGISTER_UNCOUNTED(Class, name, version) \
+  INDEXLAB_REGISTER(::indexlab::detail::Uncounted<Class>::template WithCounters, name, version)
+#endif
 
 #endif

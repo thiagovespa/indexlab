@@ -12,7 +12,6 @@ from pathlib import Path
 import jsonschema
 import pytest
 from conftest import COMPILER, INDEXES, REPOSITORY, index
-from indexlab.errors import IndexlabError
 from indexlab.measure import build_experiment
 
 SMALL = REPOSITORY / "catalog" / "small_65536"
@@ -311,16 +310,14 @@ def test_a_changed_header_is_compiled_again(command, tmp_path):
 @pytest.mark.parametrize(
     ("entry", "message"),
     [
-        (index("demo", "params = [{ typo = 1 }]"), "unknown parameter 'typo'"),
-        ('name = "other"\nsources = ["demo.cpp"]', "plugin is named 'demo'"),
         ('name = "btree"', "is not a baseline of IndexLab (binary_search)"),
         ('name = "absent"\nsources = ["absent.cpp"]', "no source file"),
-        (index("demo", "counters = false"), "does not support"),
+        (index("demo", 'compiler = "x"'), "go together"),
+        ('name = "binary_search"\ncounters = false', "is a baseline of IndexLab and has counters"),
         (index("demo", 'include_dirs = ["."]'), "contains the experiment"),
-        (index("chatty"), "ended with code 1: index returned error 1 from create: first\nsecond"),
     ],
 )
-def test_other_problems_stop_the_run_with_a_message(run_indexes, entry, message):
+def test_a_mistake_in_the_experiment_stops_the_run(run_indexes, entry, message):
     run = run_indexes(entry)
     assert run.code == 1
     assert message in run.stderr
@@ -345,7 +342,7 @@ def test_a_run_keeps_its_own_libraries(examples):
         assert library.is_relative_to(examples.folder) and library.is_file()
 
 
-def test_sources_that_change_during_the_build_stop_the_run(home, tmp_path, monkeypatch):
+def test_sources_that_change_during_the_build_are_not_measured(home, tmp_path, monkeypatch):
     monkeypatch.setenv("INDEXLAB_HOME", str(home))
     shutil.copytree(REPOSITORY / "examples", tmp_path, dirs_exist_ok=True)
 
@@ -354,8 +351,13 @@ def test_sources_that_change_during_the_build_stop_the_run(home, tmp_path, monke
             with (tmp_path / "my_index.cpp").open("a") as file:
                 file.write("// edited\n")
 
-    with pytest.raises(IndexlabError, match="the source of my_index changed during the build"):
-        build_experiment(tmp_path / "experiment.toml", edit)
+    built = build_experiment(tmp_path / "experiment.toml", edit)
+    failures = {index.source.name: index.failure for index in built.indexes}
+    assert failures == {
+        "binary_search": None,
+        "my_index": "the source changed during the build",
+        "broken_index": None,
+    }
 
 
 def test_a_folder_without_write_access_gives_a_message(command, tmp_path):

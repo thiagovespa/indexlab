@@ -28,6 +28,14 @@ query_sets = [{{ name = "point_20k", version = "1" }}, {{ name = "range_10k", ve
 """
 
 
+def pytest_collection_modifyitems(items):
+    """Tests that read the same long run go to one worker, so that it runs once."""
+    for item in items:
+        for fixture in ("mixed", "examples"):
+            if fixture in item.fixturenames:
+                item.add_marker(pytest.mark.xdist_group(fixture))
+
+
 @dataclass
 class Run:
     stdout: str

@@ -17,23 +17,40 @@ def render(summary: Summary) -> str:
     lines = [f"Experiment {summary.experiment.name}"]
     for dataset in dict.fromkeys(pair.dataset for pair in summary.pairs):
         pairs = [pair for pair in summary.pairs if pair.dataset == dataset]
-        lines += ["", *_dataset(pairs)]
+        lines += ["", *_dataset(pairs, own_builds(summary))]
+    if summary.fingerprint:
+        covered = sum(pair.fingerprint is not None for pair in summary.pairs)
+        lines += [
+            "",
+            f"Fingerprint of {covered} of {len(summary.pairs)} results of the experiment:",
+        ]
+        lines += [summary.fingerprint]
     lines += ["", *NOTES]
     return "\n".join(lines) + "\n"
 
 
-def _dataset(pairs: list[Pair]) -> list[str]:
+def own_builds(summary: Summary) -> set[str]:
+    """The indexes that IndexLab did not compile itself."""
+    return {index.name for index in summary.experiment.index if index.build_command}
+
+
+def _dataset(pairs: list[Pair], built_by_author: set[str]) -> list[str]:
     origin = pairs[0].origin
     query_sets = ", ".join(f"{q.name} version {q.version}" for q in origin.query_sets)
     lines = [
         f"Dataset:    {origin.dataset.name} version {origin.dataset.version}",
         f"Query sets: {query_sets}",
-        f"Compiler:   {origin.compiler}",
-        f"Flags:      {origin.compiler_flags}",
         f"IndexLab:   {origin.indexlab_version}",
-        "",
-        "Query results",
     ]
+    for pair in pairs:
+        if pair.index.name not in built_by_author:
+            lines += [f"Compiler:   {pair.origin.compiler}"]
+            lines += [f"Flags:      {pair.origin.compiler_flags}"]
+            break
+    stated = {p.index.name: p.origin for p in pairs if p.index.name in built_by_author}
+    for name, own in stated.items():
+        lines += [f"{name} has its own build: {own.compiler}, flags {own.compiler_flags}"]
+    lines += ["", "Query results"]
     passed = [pair for pair in pairs if pair.outcome == "passed"]
     rows = [["query set", "index", "version", "params", "outcome"]]
     rows[0] += ["median ns", "min ns", "max ns", "key_comparisons", "details"]
@@ -53,7 +70,7 @@ def _dataset(pairs: list[Pair]) -> list[str]:
             )
     for pair in pairs:
         if pair.outcome != "passed":
-            details = describe_failure(pair.failing_query) if pair.failing_query else pair.reason
+            details = describe_failure(pair)
             rows.append(["-", *_identity(pair), pair.outcome, "-", "-", "-", "-", details])
     lines += _align(rows, numeric=range(5, 9))
 
@@ -83,7 +100,9 @@ def describe_counters(pair: Pair, result: PairQuerySetResult) -> list[str]:
         if not differences:
             return ["withheld", "counters differ in another query set"]
         return ["withheld", "totals of the two counted runs differ: " + ", ".join(differences)]
-    counters = dict(result.counters or {})
+    if result.counters is None:
+        return ["-", "no counters"]
+    counters = dict(result.counters)
     comparisons = counters.pop("key_comparisons", None)
     others = [f"{name}={_average(total, result.count)}" for name, total in counters.items()]
     shown = "-" if comparisons is None else _average(comparisons, result.count)
@@ -95,7 +114,14 @@ def _average(total: int, count: int) -> str:
     return str(whole) if rest == 0 else f"{total / count:.3f}"
 
 
-def describe_failure(failing: FailingQuery) -> str:
+def describe_failure(pair: Pair) -> str:
+    """One line on why a pair has no numbers."""
+    if pair.failing_query:
+        return _wrong_answer(pair.failing_query)
+    return " ".join(pair.reason.split())
+
+
+def _wrong_answer(failing: FailingQuery) -> str:
     query = f"key {failing.query[0]}"
     if len(failing.query) == 2:
         query = f"keys {failing.query[0]} to {failing.query[1]}"

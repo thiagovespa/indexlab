@@ -47,6 +47,7 @@ packages = ["python/indexlab"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--dist=loadgroup"
 pythonpath = ["scripts"]
 
 [tool.ruff]

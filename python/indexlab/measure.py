@@ -3,17 +3,20 @@
 import os
 import platform
 import shutil
+import signal
 import statistics
 import subprocess
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import ValidationError
 
-from indexlab import __version__
+from indexlab import __version__, fingerprint
 from indexlab.build import (
     COMPILER_FLAGS,
+    BuildFailed,
     BuiltPlugin,
     Compiler,
     IndexSource,
@@ -21,18 +24,22 @@ from indexlab.build import (
     build_runner,
     find_compiler,
     find_source,
+    run_build_command,
 )
 from indexlab.datasets import Dataset, open_dataset, versioned
 from indexlab.errors import IndexlabError
 from indexlab.models import (
+    CatalogDataset,
     CounterDifference,
     Environment,
     Experiment,
+    IndexEntry,
     IndexIdentity,
     Job,
     JobParam,
     JobQuerySet,
     Origin,
+    Outcome,
     Pair,
     PairQuerySetResult,
     ProcessResult,
@@ -50,8 +57,13 @@ _MEMORY_MINIMUM = 1_000_000_000
 @dataclass(frozen=True)
 class BuiltIndex:
     source: IndexSource
-    plugin: BuiltPlugin
+    # What the report states: IndexLab's own, or those the experiment gives for a build command.
+    compiler: str
+    compiler_flags: str
     params: list[dict[str, str]]
+    log: Path
+    plugin: BuiltPlugin | None  # None when the build failed
+    failure: str | None = None
 
 
 @dataclass(frozen=True)
@@ -62,10 +74,35 @@ class BuiltExperiment:
     indexes: list[BuiltIndex]
 
 
+@dataclass(frozen=True)
+class _PairPlan:
+    dataset: Dataset
+    index: BuiltIndex
+    params: dict[str, str]
+
+    @property
+    def name(self) -> str:
+        params = "".join(f" {name}={value}" for name, value in self.params.items())
+        return f"{self.index.source.name}{params} on {self.dataset.entry.name}"
+
+    @property
+    def unusable(self) -> tuple[Outcome, str] | None:
+        """The outcome of a pair that cannot run, whatever the memory of the machine."""
+        if self.index.failure:
+            return "build_failed", self.index.failure
+        if self.dataset.problem:
+            return "not_run", self.dataset.problem
+        return None
+
+
 def build_experiment(path: Path, progress, run_folder: Path | None = None) -> BuiltExperiment:
-    """Compiles everything. With a run folder, the run gets its own copy of each plugin."""
+    """Compiles everything. With a run folder, the run gets its own copy of each plugin.
+
+    An index that does not build is part of the result. A runner that does not build is an error.
+    """
     experiment = load_toml(Experiment, path)
-    sources = [find_source(entry, path.parent) for entry in experiment.index]
+    folder = path.parent.absolute()
+    sources = [find_source(entry, folder) for entry in experiment.index]
     compiler = find_compiler(experiment.run.compiler)
     progress(f"Compiler: {compiler.version}")
     progress("Building the runner")
@@ -73,15 +110,41 @@ def build_experiment(path: Path, progress, run_folder: Path | None = None) -> Bu
     indexes = []
     for entry, source in zip(experiment.index, sources, strict=True):
         progress(f"Building {entry.name}")
-        params = [{name: str(value) for name, value in table.items()} for table in entry.params]
-        copy_to = run_folder / "plugins" / entry.name if run_folder else None
-        plugin = build_plugin(source, compiler, copy_to)
-        if find_source(entry, path.parent) != source:
-            raise IndexlabError(
-                f"the source of {entry.name} changed during the build. Run it again"
+        out = run_folder / "plugins" / entry.name if run_folder else None
+        plugin, failure = None, None
+        try:
+            if entry.build_command:
+                plugin = run_build_command(source, entry.build_command, folder, out)
+            else:
+                plugin = build_plugin(source, compiler, out)
+            log = plugin.log
+            if _source_changed(entry, folder, source):
+                plugin, failure = None, "the source changed during the build"
+        except BuildFailed as error:
+            failure, log = error.reason, error.log
+        if failure:
+            progress(f"{entry.name} does not build: {failure}\nLog: {log}")
+        indexes.append(
+            BuiltIndex(
+                source=source,
+                compiler=entry.compiler or compiler.version,
+                compiler_flags=COMPILER_FLAGS
+                if entry.build_command is None
+                else entry.compiler_flags,
+                params=[{name: str(value) for name, value in t.items()} for t in entry.params],
+                log=log,
+                plugin=plugin,
+                failure=failure,
             )
-        indexes.append(BuiltIndex(source, plugin, params))
+        )
     return BuiltExperiment(experiment, compiler, runner, indexes)
+
+
+def _source_changed(entry: IndexEntry, folder: Path, source: IndexSource) -> bool:
+    try:
+        return find_source(entry, folder) != source
+    except (IndexlabError, OSError):  # a file is gone
+        return True
 
 
 def run_experiment(path: Path, progress) -> tuple[Summary, Path]:
@@ -94,19 +157,49 @@ def run_experiment(path: Path, progress) -> tuple[Summary, Path]:
     run = _Run(built, cpu, folder, progress)
     shutil.copyfile(path, run.folder / "experiment.toml")
     for index in built.indexes:
-        shutil.copyfile(index.plugin.log, run.folder / "logs" / f"build_{index.source.name}.log")
+        shutil.copyfile(index.log, run.folder / "logs" / f"build_{index.source.name}.log")
 
-    pairs = []
-    for dataset in datasets:
-        for index in built.indexes:
-            for params in index.params:
-                pairs.append(run.measure_pair(len(pairs) + 1, dataset, index, params))
+    plans = [
+        _PairPlan(dataset, index, params)
+        for dataset in datasets
+        for index in built.indexes
+        for params in index.params
+    ]
+    for plan in plans:
+        shortage = None if plan.unusable else memory_shortage(plan.dataset.entry)
+        if shortage:
+            progress(f"Warning: {plan.name} {shortage}. It will not run unless memory is freed.")
+    pairs = [run.measure_pair(number, plan) for number, plan in enumerate(plans, start=1)]
 
     settings = built.experiment.run.model_copy(update={"compiler": built.compiler.path, "cpu": cpu})
     resolved = built.experiment.model_copy(update={"run": settings})
-    summary = Summary(experiment=resolved, pairs=pairs)
+    fingerprints = [pair.fingerprint for pair in pairs if pair.fingerprint]
+    summary = Summary(
+        experiment=resolved,
+        fingerprint=fingerprint.of_run(fingerprints) if fingerprints else None,
+        pairs=pairs,
+    )
     write_json(summary, run.folder / "summary.json")
     return summary, run.folder
+
+
+def memory_limit(dataset: CatalogDataset) -> int:
+    """AD-13: what one process may use, the keys included."""
+    return max(_MEMORY_BYTES_PER_KEY * dataset.key_count, _MEMORY_MINIMUM)
+
+
+def memory_shortage(dataset: CatalogDataset) -> str | None:
+    needed, available = memory_limit(dataset), available_memory()
+    if available >= needed:
+        return None
+    return f"needs {needed / 1e9:.2f} GB of memory, and {available / 1e9:.2f} GB is available"
+
+
+def available_memory() -> int:
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) * 1024
+    raise IndexlabError("no MemAvailable in /proc/meminfo")
 
 
 @dataclass(frozen=True)
@@ -116,102 +209,151 @@ class _Run:
     folder: Path
     progress: object
 
-    def measure_pair(
-        self, number: int, dataset: Dataset, index: BuiltIndex, params: dict[str, str]
-    ) -> Pair:
-        """Counted, counted again, then timed. Stops at the first process that does not pass."""
-        self.progress(f"Measuring {index.source.name} on {dataset.entry.name}")
+    def measure_pair(self, number: int, plan: _PairPlan) -> Pair:
+        """Counted, counted again, then timed. Stops at the first process that does not pass.
+
+        An index without counters has the timed process only.
+        """
+        unusable = plan.unusable
+        if unusable is None and (shortage := memory_shortage(plan.dataset.entry)):
+            unusable = "not_run", f"low_memory: {shortage}"
+        if unusable:
+            outcome, reason = unusable
+            return Pair(
+                index=self._identity(plan),
+                origin=self._origin(plan),
+                outcome=outcome,
+                reason=reason,
+                dataset=plan.dataset.entry.name,
+                process_results=[],
+            )
+
+        self.progress(f"Measuring {plan.name}")
+        steps = [("counted_1", "counted"), ("counted_2", "counted"), ("timed", "timed")]
         results = {}
-        for step, variant in (
-            ("counted_1", "counted"),
-            ("counted_2", "counted"),
-            ("timed", "timed"),
-        ):
-            name = f"{number:03}_{index.source.name}_{step}"
-            result = self._run_process(name, variant, dataset, index, params)
+        for step, variant in steps if plan.index.source.counters else steps[-1:]:
+            name = f"{number:03}_{plan.index.source.name}_{step}"
+            result = self._run_process(name, variant, plan)
             results[f"results/{name}.json"] = result
             if result.outcome != "passed":
                 break
-        return combine(dataset.entry.name, results)
+        return combine(plan.dataset.entry.name, results)
 
-    def _run_process(
-        self,
-        name: str,
-        variant: Variant,
-        dataset: Dataset,
-        index: BuiltIndex,
-        params: dict[str, str],
-    ) -> ProcessResult:
+    def _identity(self, plan: _PairPlan) -> IndexIdentity:
+        source = plan.index.source
+        return IndexIdentity(
+            name=source.name,
+            implementation=source.implementation,
+            source_sha256=source.sha256,
+            params=plan.params,
+        )
+
+    def _origin(self, plan: _PairPlan) -> Origin:
+        return Origin(
+            indexlab_version=__version__,
+            dataset=versioned(plan.dataset.entry),
+            query_sets=[versioned(q.entry) for q in plan.dataset.query_sets],
+            compiler=plan.index.compiler,
+            compiler_flags=plan.index.compiler_flags,
+            environment=_environment(self.cpu),
+            started_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        )
+
+    def _run_process(self, name: str, variant: Variant, plan: _PairPlan) -> ProcessResult:
         settings = self.built.experiment.run
+        dataset, plugin = plan.dataset, plan.index.plugin
         counted = variant == "counted"
-        limit = max(_MEMORY_BYTES_PER_KEY * dataset.entry.key_count, _MEMORY_MINIMUM)
         result_path = self.folder / "results" / f"{name}.json"
         job = Job(
-            plugin_path=str(index.plugin.counted if counted else index.plugin.timed),
+            plugin_path=str(plugin.counted if counted else plugin.timed),
             dataset_path=str(dataset.path),
             dataset_sha256=dataset.entry.sha256,
             query_sets=[
                 JobQuerySet(name=q.entry.name, path=str(q.path)) for q in dataset.query_sets
             ],
-            index=IndexIdentity(
-                name=index.source.name,
-                implementation=index.source.implementation,
-                source_sha256=index.source.sha256,
-                params=params,
-            ),
-            memory_limit_bytes=limit - dataset.path.stat().st_size,
+            index=self._identity(plan),
+            # The runner maps the key file, and its limit does not cover mapped files.
+            memory_limit_bytes=memory_limit(dataset.entry) - 8 * (dataset.entry.key_count + 1),
             variant=variant,
-            params=[JobParam(name=key, value=value) for key, value in params.items()],
+            params=[JobParam(name=key, value=value) for key, value in plan.params.items()],
             repeats=1 if counted else settings.repeats,
             warmup_passes=0 if counted else settings.warmup_passes,
             cpu=self.cpu,
             result_path=str(result_path),
-            origin=Origin(
-                indexlab_version=__version__,
-                dataset=versioned(dataset.entry),
-                query_sets=[versioned(q.entry) for q in dataset.query_sets],
-                compiler=self.built.compiler.version,
-                compiler_flags=COMPILER_FLAGS,
-                environment=_environment(self.cpu),
-                started_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            ),
+            origin=self._origin(plan),
         )
         job_path = self.folder / "jobs" / f"{name}.json"
         write_json(job, job_path)
         log_path = self.folder / "logs" / f"{name}.log"
-        failed = f"the {variant} run of {index.source.name} on {dataset.entry.name}"
-        with log_path.open("w") as log:
+        code = _run_runner(
+            [str(self.built.runner), str(job_path)], log_path, settings.timeout_seconds
+        )
+        if code == 0:
             try:
-                process = subprocess.run(
-                    [self.built.runner, job_path],
-                    stdin=subprocess.DEVNULL,
-                    stdout=log,
-                    stderr=subprocess.STDOUT,
-                    timeout=settings.timeout_seconds,
-                    check=False,
-                )
-            except subprocess.TimeoutExpired as error:
-                raise IndexlabError(
-                    f"{failed} took longer than {settings.timeout_seconds} seconds"
-                ) from error
-        if process.returncode != 0:
-            _, _, reason = log_path.read_text("utf-8", "replace").rpartition("runner: ")
-            reason = reason.strip() or "no message"
-            raise IndexlabError(
-                f"{failed} ended with code {process.returncode}: {reason}\nLog: {log_path}"
-            )
+                return ProcessResult.model_validate_json(result_path.read_bytes())
+            except (OSError, ValidationError):
+                pass  # no result, for example because the index called exit
+        if code is None:
+            outcome, reason = "timed_out", f"limit of {settings.timeout_seconds} seconds"
+        else:
+            outcome, reason = "crashed", _crash_reason(code, log_path)
+        result = ProcessResult(
+            schema_version=1,
+            variant=variant,
+            outcome=outcome,
+            reason=reason,
+            index=job.index,
+            cpu=job.cpu,
+            warmup_passes=job.warmup_passes,
+            origin=job.origin,
+        )
+        write_json(result, result_path)
+        return result
+
+
+def _run_runner(command: list[str], log_path: Path, timeout: int) -> int | None:
+    """The exit code, or None after a timeout. No process of the index outlives this call."""
+    with log_path.open("w") as log:
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            process_group=0,
+        )
         try:
-            return ProcessResult.model_validate_json(result_path.read_bytes())
-        except (OSError, ValidationError) as error:
-            raise IndexlabError(f"{failed} left no valid result: {error}") from error
+            return process.wait(timeout)
+        except subprocess.TimeoutExpired:
+            return None
+        finally:
+            # After a timeout or Ctrl-C this ends the runner. After any end it also ends the
+            # processes the index left behind, which would disturb the next measurement.
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+
+
+def _crash_reason(code: int, log_path: Path) -> str:
+    if code == -signal.SIGKILL:
+        return "killed, possibly by the system for lack of memory"
+    if code < 0:
+        named = {known.value: known.name for known in signal.Signals}
+        return f"signal {named.get(-code, -code)}"
+    if code == 0:
+        return "no result"
+    _, marker, message = log_path.read_text("utf-8", "replace").rpartition("runner: ")
+    return f"exit code {code}: {message.strip()}" if marker else f"exit code {code}"
 
 
 def combine(dataset: str, results: dict[str, ProcessResult]) -> Pair:
     """One outcome for a pair, from its process results by file name, in the order they ran."""
     processes = list(results.values())
     last = processes[-1]
+    # A process that crashes cannot tell its version, but an earlier one may have.
+    version = next((p.index.version for p in processes if p.index.version is not None), None)
+    index = last.index.model_copy(update={"version": version})
     pair = Pair.model_construct(
-        index=last.index,
+        index=index,
         origin=last.origin,
         outcome=last.outcome,
         reason=last.reason,
@@ -221,8 +363,11 @@ def combine(dataset: str, results: dict[str, ProcessResult]) -> Pair:
         process_results=list(results),
     )
     if last.outcome == "passed":
-        first, second, timed = processes
-        differences = _counter_differences(first, second)
+        *counted, timed = processes
+        differences = _counter_differences(*counted) if counted else []
+        counters = (
+            {result.name: result.counters for result in counted[0].query_sets} if counted else {}
+        )
         pair.results = [
             PairQuerySetResult(
                 query_set=time.name,
@@ -230,14 +375,17 @@ def combine(dataset: str, results: dict[str, ProcessResult]) -> Pair:
                 min_pass_ns=min(time.pass_ns),
                 max_pass_ns=max(time.pass_ns),
                 count=time.count,
-                counters=None if differences else count.counters,
+                counters=None if differences else counters.get(time.name),
             )
-            for time, count in zip(timed.query_sets, first.query_sets, strict=True)
+            for time in timed.query_sets
         ]
         pair.size_in_bytes = timed.size_in_bytes
         pair.build_ns = timed.build_ns
         pair.peak_rss_bytes = timed.peak_rss_bytes
         pair.counters_withheld = differences or None
+        if not differences:
+            answered = counted[0] if counted else timed
+            pair.fingerprint = fingerprint.of_pair(index, timed.origin, answered.query_sets)
     return Pair.model_validate(pair.model_dump(exclude_none=True))
 
 

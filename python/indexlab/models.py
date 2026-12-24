@@ -42,10 +42,19 @@ class IndexEntry(Model):
     sources: Annotated[list[str], Field(min_length=1)] | None = None
     counters: bool = True
     include_dirs: list[str] = []
-    build_command: list[str] | None = None
+    build_command: Annotated[list[str], Field(min_length=1)] | None = None
     compiler: str | None = None
     compiler_flags: str | None = None
     params: Annotated[list[dict[str, int | str]], Field(min_length=1)] = [{}]
+
+    @model_validator(mode="after")
+    def _build_command_is_stated(self):
+        stated = {self.compiler is not None, self.compiler_flags is not None}
+        if stated != {self.build_command is not None}:
+            raise ValueError("build_command, compiler and compiler_flags go together")
+        if self.build_command and not self.sources:
+            raise ValueError("build_command needs sources, for the checksum of the index")
+        return self
 
 
 class RunSettings(Model):
