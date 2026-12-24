@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IndexLab product brief</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef2f4;--card:#fff;--ink:#14242e;--soft:#4c606c;--line:#c5d0d6;--hit:#b93a12;--hitbg:#fbe3d8;--ok:#0c6553;--okbg:#d9efe8;--dim:#dbe2e6}
+@media(prefers-color-scheme:dark){:root{--bg:#101a20;--card:#18262e;--ink:#e6edf0;--soft:#a3b5be;--line:#334650;--hit:#ff9468;--hitbg:#4a2416;--ok:#77d3bb;--okbg:#123c33;--dim:#22323b}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Avenir Next",Avenir,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+main,header,footer{max-width:1040px;margin:auto;padding:0 24px}
+header{padding-top:56px}
+h1{font-size:clamp(2.2rem,6vw,3.7rem);line-height:1.08;letter-spacing:-.025em;margin:.2em 0 .45em;max-width:17ch}
+h2{font-size:1.75rem;line-height:1.2;letter-spacing:-.015em;margin:0 0 .6em}
+h3{font-size:1.08rem;margin:0 0 .3em}
+p{max-width:68ch;margin:0 0 1em}
+ul{padding-left:1.15em;margin:0 0 1em}li{margin:.4em 0;max-width:66ch}
+a{color:var(--ok)}
+:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.meta{color:var(--soft);margin:0}
+.lead{font-size:1.2rem}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2;margin-top:28px}
+nav div{max-width:1040px;margin:auto;padding:0 24px;display:flex;flex-wrap:wrap;gap:0 22px}
+nav a{padding:10px 0;color:var(--ink);text-decoration:none;font-size:.95rem}
+nav a:hover{text-decoration:underline}
+section{padding:52px 0;border-bottom:1px solid var(--line);scroll-margin-top:50px}
+section:last-of-type{border:0}
+.demo{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px;margin-top:28px}
+.keys{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;margin:18px 0}
+.keys button{font:600 .95rem/1 ui-monospace,Menlo,Consolas,monospace;padding:15px 0;min-width:0;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink);cursor:pointer;transition:background .2s,opacity .2s}
+.keys .out{background:var(--dim);color:var(--soft);border-color:transparent}
+.keys .now{background:var(--hitbg);border:2px solid var(--hit);color:var(--hit)}
+.keys .found{background:var(--okbg);border:2px solid var(--ok);color:var(--ok)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.ctl button{font:inherit;font-weight:600;padding:8px 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.ctl button.alt{background:transparent;color:var(--ink)}
+.ctl button:disabled{opacity:.45;cursor:default}
+.count{font-weight:600}
+#say{min-height:3.2em;margin:14px 0 0}
+.note{font-size:.92rem;color:var(--soft);margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.pairs{display:grid;grid-template-columns:minmax(150px,1fr) 3fr;margin:0 0 1.4em}
+.pairs dt,.pairs dd{border-top:1px solid var(--line);padding:13px 0;margin:0}
+.pairs dt{font-weight:650;padding-right:20px}
+.wrap{overflow-x:auto;margin:0 0 1.4em}
+table{border-collapse:collapse;width:100%;min-width:600px;background:var(--card)}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border:1px solid var(--line)}
+.y{color:var(--ok);font-weight:650}.n{color:var(--hit);font-weight:650}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px 24px}
+.steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 1.4em}
+.steps li{margin:0;padding:14px 16px;background:var(--dim);border-radius:6px}
+.steps li:first-child{background:var(--okbg)}
+.steps b{display:block}.steps span{font-size:.92rem;color:var(--soft)}
+.big{font-size:1.45rem;line-height:1.35;font-weight:650;max-width:30ch}
+footer{padding-bottom:56px;color:var(--soft);font-size:.92rem}
+@media(max-width:720px){.two,.steps{grid-template-columns:1fr}.pairs{grid-template-columns:1fr}.pairs dd{border:0;padding-top:0}.pairs dt{padding-bottom:2px}.keys{grid-template-columns:repeat(5,1fr)}nav{position:static}section{padding:40px 0}}
+</style>
+</head>
+<body>
+<header>
+<p class="meta">Product brief, 24 December 2026. IndexLab is a working name.</p>
+<h1>Show why a new index is competitive</h1>
+<p class="lead">Researchers who build a new index structure have to defend how they tested it: why these datasets, why these baselines, why this cost measure. Today each of them assembles that answer by hand from scattered datasets, dormant benchmark suites and timings that depend on the machine.</p>
+<p>IndexLab is an open-source library with Python bindings that gives them a standard way to do it. They implement one plugin interface, run their index against the setup for its family, and get a reproducible report that compares it with canonical baselines. Release 0.1 proves this for one-dimensional, read-only indexes on the SOSD datasets. The long-term goal is to compare index families with each other on the same data, with the same counters.</p>
+</header>
+<nav aria-label="Sections"><div><a href="#problem">Problem</a><a href="#solution">Solution</a><a href="#different">Difference</a><a href="#who">Audience</a><a href="#scope">Release 0.1</a><a href="#success">Success</a><a href="#vision">Vision</a></div></nav>
+<main>
+<div class="demo">
+<h2>What a trace and a counter look like</h2>
+<p>Pick a key, then step through a binary search. The comparison count depends on the data and the algorithm, so it is the same on any machine.</p>
+<div class="keys" id="keys" role="group" aria-label="Sorted keys"></div>
+<div class="ctl"><button id="next">Next step</button><button id="reset" class="alt">Start over</button><span class="count" id="count"></span></div>
+<p id="say" aria-live="polite"></p>
+<p class="note">Illustration with made-up keys. This is not IndexLab output or the Explorer's design.</p>
+</div>
+
+<section id="problem"><h2>The problem</h2>
+<p>Running the experiments is not the hard part. Defending them is. Every index builder rebuilds the same scaffolding, and the defence is only as strong as what they happened to assemble that time.</p>
+<dl class="pairs">
+<dt>Scattered datasets</dt><dd>The datasets reviewers expect exist (SOSD, the SISAP library, OSM/TIGER, SIFT/GIST/Deep1B), but across many sites, without versioned, checksummed bundles that ship fixed queries and ground truth.</dd>
+<dt>Dead or missing harnesses</dt><dd>The 1-D suites, SOSD and GRE, have not changed since 2022. Metric-space and spatial indexes have no maintained suite. Vector search has living ones, but they rank finished systems by throughput.</dd>
+<dt>Synthetic data without seeds</dt><dd>Uniform, normal and lognormal generators are conventions, seldom published with their seeds.</dd>
+<dt>No shared cost measure</dt><dd>Node accesses, distance computations, nanoseconds per lookup, recall against QPS. Families have no common ground for comparison.</dd>
+<dt>Timing depends on the machine</dt><dd>Hardware, load, compiler flags and caches all shift it. When a new index loses, a throughput number does not show where the work went.</dd>
+</dl></section>
+
+<section id="solution"><h2>The solution</h2>
+<p>The builder gets back a reproducible report and a comparison table against canonical baselines. Four elements, shared by every index family, make it hold up:</p>
+<dl class="pairs">
+<dt>Curated setups</dt><dd>Versioned, checksummed datasets with fixed query sets and ground truth, plus synthetic generators published with their seeds.</dd>
+<dt>Hardware-independent counters</dt><dd>Node accesses, comparisons and distance computations, reported alongside wall-clock time.</dd>
+<dt>A correctness oracle</dt><dd>Every answer is checked against ground truth. A performance number is never reported for an index that returns wrong results.</dd>
+<dt>A trace</dt><dd>Each operation is recorded through the same plugin interface. The Explorer plays it back step by step, so researchers see what their index is doing and newcomers learn how structures work.</dd>
+</dl>
+<p>The core language is an architecture decision, not settled here.</p></section>
+
+<section id="different"><h2>What makes it different</h2>
+<p class="big">VIBE measures the machine. IndexLab measures the algorithm.</p>
+<div class="two">
+<div><h3>Active vector benchmarks: a race track</h3><p>VIBE, big-ann-benchmarks and VectorDBBench run finished, published systems and rank them by recall and QPS.</p></div>
+<div><h3>IndexLab: a dyno</h3><p>It takes an index that is still being designed and shows where its work goes. The two sit side by side and do not compete.</p></div>
+</div>
+<h3>Other tools near this space</h3>
+<dl class="pairs">
+<dt>Similarity-search libraries</dt><dd>NMSLIB's last release is from 2021. hnswlib is active and focused on HNSW. Arboretum, home to the Slim-tree, survives as public mirrors. They provide indexes, not a setup for comparing them.</dd>
+<dt>USearch</dt><dd>Supports user-defined metrics and arbitrary objects. It is a production HNSW engine, not a comparison framework.</dd>
+<dt>Index visualizers</dt><dd>Tools such as hnsw-visualizer show the interest is real, but each covers a single structure.</dd>
+<dt>Vector database observability</dt><dd>It stops at the client call. Nothing traces what happens inside the index.</dd>
+</dl>
+<h3>What lasts once parts are copied</h3>
+<p>Counters alone are not enough: ann-benchmarks already has a metric for distance computations. IndexLab bets on <strong>several families behind one abstraction</strong>, which a single-family project has no reason to build, and on <strong>the Explorer</strong>, which brings in students and newcomers who later become users and contributors.</p></section>
+
+<section id="who"><h2>Who it serves</h2>
+<div class="two">
+<div><h3>Index builders</h3><p>Academic researchers who must defend their choices to reviewers, and industrial R&amp;D teams at companies that build search and database engines, such as FAISS, ScaNN, Qdrant, Zilliz, Weaviate, Unum and Redis.</p></div>
+<div><h3>First users, in 0.1</h3><p>Researchers working on learned and classical 1-D indexes, along with early contributors. The industrial vector teams are served once the approximate vector family arrives.</p></div>
+</div>
+<p>Students and newcomers come in through the Explorer. Application engineers choosing an index are not a target audience, because the race-track benchmarks already serve them.</p></section>
+
+<section id="scope"><h2>Release 0.1</h2>
+<p>It proves the whole path for one family: plug in a one-dimensional index, run it, and get a comparison that holds up.</p>
+<div class="wrap" tabindex="0" role="region" aria-label="Baselines table"><table>
+<thead><tr><th scope="col">Baseline</th><th scope="col">Implementation</th><th scope="col">Counters and trace</th><th scope="col">Wall-clock time</th></tr></thead>
+<tbody>
+<tr><th scope="row">Binary search</th><td>IndexLab</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">B+tree</th><td>IndexLab</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">PGM-index</th><td>IndexLab (instrumented) and the authors' original</td><td><span class="y">Yes</span>, from the instrumented version</td><td><span class="y">Yes</span>, from the original</td></tr>
+<tr><th scope="row">RMI</th><td>The authors' original</td><td class="n">No</td><td class="y">Yes</td></tr>
+</tbody></table></div>
+<p>Each in-house implementation is checked against the original where there is one: identical answers and performance of the same order of magnitude. The report states which version every baseline used.</p>
+<div class="two">
+<div class="panel"><h3>In 0.1</h3><ul><li>The plugin interface, with counters, trace and oracle behind it</li><li>Static, read-only workloads: point lookups and range queries</li><li>The SOSD datasets, plus seeded synthetic generators</li><li>The reproducible report and comparison table</li><li>A minimal Explorer: one trace at a time, step by step, on small datasets</li></ul></div>
+<div class="panel"><h3>Not in 0.1</h3><ul><li>Inserts, deletes and updates, so updatable indexes such as ALEX and LIPP are not served yet</li><li>Other index families, including the M-tree and the Slim-tree (metric, next in line), and comparison across families</li><li>Side-by-side comparison, a browser playground and exports in the Explorer</li><li>Multi-metric indexing, database adapters, persistence and a public leaderboard</li><li>Any claim to be the standard setup reviewers accept on sight</li></ul></div>
+</div></section>
+
+<section id="success"><h2>How we know it worked</h2>
+<p>0.1 works when a new one-dimensional index, added through the plugin interface, produces a report that compares it with the baselines on SOSD, and:</p>
+<ul><li>the counters are identical on different machines (RMI is exempt, because 0.1 compares it on wall-clock time only);</li><li>the correctness oracle confirms every answer;</li><li>someone outside the project can reproduce the report using only the documentation.</li></ul>
+<dl class="pairs">
+<dt>Within a year: milestone</dt><dd>A paper of the author's own uses IndexLab for its experiments.</dd>
+<dt>Within a year: real signal</dt><dd>At least one paper from another group uses it.</dd>
+<dt>Warning sign</dt><dd>0.1 cannot produce this comparison, or only by working around the plugin interface. Rethink the shared abstraction before adding the next family.</dd>
+</dl></section>
+
+<section id="vision"><h2>Vision: where index families meet</h2>
+<p>A researcher runs an exact metric index and an approximate vector index on the same data, with the same counters and the same correctness check, and sees where each one does its work. Our <a href="addendum.md">survey of datasets and suites</a> found none that does this today.</p>
+<ol class="steps"><li><b>One-dimensional</b><span>First, in 0.1</span></li><li><b>Metric</b><span>Second, including the M-tree and the Slim-tree</span></li><li><b>Multidimensional</b><span>Third</span></li><li><b>Approximate vector</b><span>Fourth</span></li></ol>
+<p>The M-tree and the Slim-tree index arbitrary objects through a distance function, without needing vectors. They test whether the shared abstraction holds beyond one-dimensional keys.</p>
+<div class="two"><div><h3>A setup reviewers recognize</h3><p>"Why these?" is answered by pointing to the standard setup, as more papers use it. This depends on community adoption.</p></div>
+<div><h3>Indexes readers can inspect</h3><p>A new index is published with its trace, and readers watch the structure work instead of relying on pseudocode alone.</p></div></div>
+<p>The comparison across families is worth making only if the counters mean the same thing in each of them.</p></section>
+</main>
+<footer><p>Reading view of <a href="brief-indexlab-2026-09-25.md">brief-indexlab-2026-09-25.md</a>, which is the record.</p></footer>
+<script>
+const K=[3,8,12,17,21,26,34,39,45,52,58,63,71,80,94],box=document.getElementById('keys'),$=i=>document.getElementById(i);
+let t=9,lo,hi,n,mid,done;
+const B=K.map((k,i)=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{t=i;reset()};box.append(b);return b});
+function draw(m){B.forEach((b,i)=>{const f=done&&i===mid;b.className=f?'found':i===mid?'now':(i<lo||i>hi)?'out':'';b.setAttribute('aria-label','Search for '+K[i]);b.setAttribute('aria-pressed',i===t)});
+$('count').textContent='Comparisons: '+n;$('say').textContent=m;$('next').disabled=done}
+function reset(){lo=0;hi=K.length-1;n=0;mid=-1;done=false;draw('Searching for '+K[t]+'. All '+K.length+' keys are candidates.')}
+function step(){if(done)return;if(mid>=0){K[mid]<K[t]?lo=mid+1:hi=mid-1}
+mid=(lo+hi)>>1;n++;done=K[mid]===K[t];
+draw(done?'Compared with '+K[mid]+': found after '+n+(n===1?' comparison.':' comparisons.'):'Compared with '+K[mid]+': '+K[t]+' is '+(K[t]>K[mid]?'larger, so the keys to the left are ruled out next.':'smaller, so the keys to the right are ruled out next.'))}
+$('next').onclick=step;$('reset').onclick=reset;reset();step();
+</script>
+</body></html>

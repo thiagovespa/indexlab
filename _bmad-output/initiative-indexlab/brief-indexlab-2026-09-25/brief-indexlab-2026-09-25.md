@@ -1,19 +1,20 @@
 ---
 type: brief
 title: "Product Brief: IndexLab (working name)"
-status: draft
+status: final
 created: 2026-09-25
-updated: 2026-09-25
+updated: 2026-12-24
 ---
 
 # Product Brief: IndexLab (working name)
 
-> Skeleton. Sections are filled as the discovery conversation progresses.
-> Structure is provisional and will be adapted to the product, not to a template.
-
 ## Executive Summary
 
-_pending_
+Researchers who build a new index structure have to defend how they tested it: why these datasets, why these baselines, why this cost measure. Today each of them assembles that answer by hand from scattered datasets, dormant benchmark suites and timings that depend on the machine.
+
+IndexLab is an open-source library with Python bindings that gives them a standard way to do it. They implement one plugin interface, run their index against the setup for its family, and get a reproducible report that compares it with canonical baselines. Counters that do not depend on hardware show where the work goes, a correctness oracle checks every answer, and a trace can be played back step by step in the Explorer. Active vector benchmarks rank finished systems by speed; IndexLab examines an index that is still being designed.
+
+Release 0.1 proves this for one-dimensional, read-only indexes on the SOSD datasets, with binary search, B+tree, PGM-index and RMI as baselines. Metric, multidimensional and approximate vector indexes follow in that order. The long-term goal is to compare index families with each other on the same data, with the same counters.
 
 ## The Problem
 
@@ -40,30 +41,30 @@ IndexLab is an open-source library with Python bindings. The core language is an
 - **A correctness oracle** checks every answer against ground truth, so a performance number is never reported for an index that returns wrong results.
 - **A trace** of each operation, recorded through the same plugin interface.
 
-**Baselines are a deliberate mix.** Where the authors publish maintained code (PGM-index, RMI), IndexLab wraps the original, so the reference timing and results come from the authors' own implementation. Where counters and traces have to be measured from inside, or no usable original exists (B+tree, binary search), IndexLab ships its own instrumented implementation. Each in-house implementation is checked against the original where there is one: identical answers and performance of the same order of magnitude. The report states which version every baseline used.
+**Baselines are a deliberate mix.** Where the authors publish open-source code (PGM-index, RMI), IndexLab wraps the original, so the reference timing and results come from the authors' own implementation. Where counters and traces have to be measured from inside, or no usable original exists (B+tree, binary search), IndexLab ships its own instrumented implementation. Each in-house implementation is checked against the original where there is one: identical answers and performance of the same order of magnitude. PGM-index gets both in 0.1: the original for timing and results, and an instrumented version for counters. The report states which version every baseline used.
 
 **The Explorer** plays that trace back visually: a query moving through the structure, step by step. It is there for understanding. Researchers use it to see what their index is actually doing, starting with simple structures, and newcomers use it to learn how index structures work.
 
 **One framework, families added in order:** one-dimensional first (the simplest to build, and its benchmark tools have stopped being maintained), then metric, then multidimensional, then approximate vector. Because every family shares the same counters and report format, a later release can compare an index from one family against another on the same data.
 
-A citable "standard setup" that a reviewer accepts on sight is the long-term aim. It depends on community adoption, so 0.1 does not claim it.
+**The metric family includes the M-tree and the Slim-tree.** Both index arbitrary objects through a distance function, without needing vectors. They test whether the shared abstraction holds beyond one-dimensional keys: their nodes have covering radii that can overlap, and their cost shows up in distance computations and node accesses.
 
 ## What Makes This Different
 
 **VIBE measures the machine. IndexLab measures the algorithm.**
 
-The vector benchmarks that are still maintained (VIBE, big-ann-benchmarks, VectorDBBench) work like a race track. Finished, published systems run inside Docker and are ranked by recall and QPS. IndexLab works like a dyno. It takes an index that is still being designed, measures it with counters that do not depend on the machine, and shows where its work goes. The two sit side by side; IndexLab does not compete with them.
+The vector benchmarks that are still maintained (VIBE, big-ann-benchmarks, VectorDBBench) work like a race track. They run finished, published systems and rank them by recall and QPS. IndexLab works like a dyno. It takes an index that is still being designed, measures it with counters that do not depend on the machine, and shows where its work goes. The two sit side by side; IndexLab does not compete with them.
 
 Other tools are near this space, and none covers it:
 
-- **Metric-space libraries** such as NMSLIB and hnswlib are no longer maintained. The Arboretum/GBDI work, home of the Slim-tree, has no public code presence.
+- **Similarity-search libraries.** NMSLIB covers non-metric and metric spaces, but its last release is from 2021. hnswlib is active and focused on HNSW. Arboretum, the GBDI library that is home to the Slim-tree, survives as public mirrors. All of them provide indexes, not a setup for comparing them.
 - **USearch** supports user-defined metrics and arbitrary objects. It is a production HNSW engine, not a framework for comparing index families.
 - **Index visualizers** such as hnsw-visualizer show that people want to watch an index work, but each covers a single structure.
 - **Observability** in vector databases stops at the client call. Nothing traces what happens inside the index.
 
 None of these offers, for several index families at once, a curated setup, hardware-independent counters, a correctness oracle and a trace behind one plugin interface.
 
-**What keeps the difference once parts are copied:** being "first" is fragile, because an active benchmark could add hardware-independent counters. IndexLab bets on two things that are harder to copy:
+**What keeps the difference once parts are copied:** being "first" is fragile, because other benchmarks can add hardware-independent counters. ann-benchmarks already has a metric for distance computations. IndexLab bets on two things that are harder to copy:
 
 - **Several families behind one abstraction.** A project focused on a single family has no reason to build this.
 - **The Explorer.** Benchmarks are not built to teach, and the Explorer brings in students and newcomers who later become users and contributors.
@@ -79,15 +80,11 @@ None of these offers, for several index families at once, a curated setup, hardw
 
 **Students and newcomers** come in through the Explorer, which helps grow the community and its credibility. Application engineers choosing an index are not a target audience: the race-track benchmarks already serve them.
 
-## Who This Serves
-
-_pending_
-
 ## Success Criteria
 
 **0.1 works when** a new one-dimensional index, added through the plugin interface, produces a report that compares it with the baselines on the canonical datasets (SOSD), and:
 
-- the counters are identical when the same experiment runs on different machines;
+- the counters are identical when the same experiment runs on different machines (RMI is exempt, because 0.1 compares it on wall-clock time only);
 - the correctness oracle confirms every answer;
 - someone outside the project can reproduce the report using only the documentation.
 
@@ -100,8 +97,39 @@ _pending_
 
 ## Scope
 
-_pending_
+Release 0.1 proves the whole path for one family: plug in a one-dimensional index, run it, and get a comparison that holds up.
+
+**In 0.1**
+
+- The plugin interface, with counters, trace and correctness oracle behind it.
+- Static, read-only workloads: point lookups and range queries.
+- The SOSD datasets, plus synthetic generators published with their seeds.
+- The reproducible report and comparison table.
+- A minimal Explorer: one trace at a time, step by step, on small datasets.
+- Four baselines:
+
+| Baseline | Implementation | Counters and trace | Wall-clock time |
+|---|---|---|---|
+| Binary search | IndexLab | Yes | Yes |
+| B+tree | IndexLab | Yes | Yes |
+| PGM-index | IndexLab (instrumented) and the authors' original | Yes, from the instrumented version | Yes, from the original |
+| RMI | The authors' original | No | Yes |
+
+**Not in 0.1**
+
+- Inserts, deletes and updates. Researchers working on updatable indexes, such as ALEX and LIPP, are not served yet.
+- Metric indexes (including the M-tree and the Slim-tree, planned for the next family), multidimensional and approximate vector indexes, and any comparison across families.
+- Side-by-side comparison, a browser playground and exports in the Explorer.
+- Multi-metric indexing, adapters for Redis or other databases, persistence, and a public leaderboard.
+- Any claim to be the standard setup reviewers accept on sight. That depends on community adoption.
 
 ## Vision
 
-_pending_
+IndexLab becomes the place where index families meet. A researcher runs an exact metric index and an approximate vector index on the same data, with the same counters and the same correctness check, and sees where each one does its work. Our [survey of datasets and suites](addendum.md) found none that does this today.
+
+Two things follow if that works:
+
+- **A setup reviewers recognize.** As more papers use the same datasets, baselines and counters, "why these?" is answered by pointing to the standard setup.
+- **Indexes readers can inspect.** A new index is published with its trace, and readers open it in the Explorer to watch the structure work instead of relying on pseudocode alone.
+
+Each new family tests the shared abstraction again. The comparison across families is worth making only if the counters mean the same thing in each of them.
