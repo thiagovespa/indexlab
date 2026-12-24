@@ -8,6 +8,7 @@ import sys
 import zipfile
 from collections import Counter
 
+import charts
 import jsonschema
 import pytest
 import write_generated_files
@@ -280,3 +281,19 @@ def test_package_holds_every_file_a_run_needs(tmp_path):
             if path.is_file() and not relative.startswith("native/tests/"):
                 needed.add(relative)
     assert shipped == needed
+
+
+def test_charts_show_the_numbers_of_the_summary():
+    results = {name: ProcessResult(**process_result(name[:7])) for name in ("counted", "counted2")}
+    results["timed"] = ProcessResult(**process_result("timed"))
+    passed = combine("small_65536", results)
+    failed = combine(
+        "small_65536", {"x": ProcessResult(**process_result("counted", **WRONG | NO_NUMBERS))}
+    )
+    failed.index.name = "<script>"
+    experiment = load_toml(Experiment, REPOSITORY / "examples" / "experiment.toml")
+    html = charts.page(Summary(experiment=experiment, pairs=[passed, failed]))
+    assert "30.0 ns median\n10.0 ns fastest pass\n50.0 ns slowest pass" in html
+    assert 'class="bar" style="width:60.00%"' in html  # 30 of 50 ns
+    assert "2.500 comparisons" in html
+    assert "&lt;script&gt; b=2: wrong_answer" in html and html.count("<script>") == 1

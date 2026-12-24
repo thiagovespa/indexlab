@@ -48,12 +48,12 @@ def _dataset(pairs: list[Pair]) -> list[str]:
                     *_identity(pair),
                     pair.outcome,
                     *(f"{time / result.count:.1f}" for time in times),
-                    *_counters(pair, result),
+                    *describe_counters(pair, result),
                 ]
             )
     for pair in pairs:
         if pair.outcome != "passed":
-            details = _failure(pair.failing_query) if pair.failing_query else pair.reason
+            details = describe_failure(pair.failing_query) if pair.failing_query else pair.reason
             rows.append(["-", *_identity(pair), pair.outcome, "-", "-", "-", "-", details])
     lines += _align(rows, numeric=range(5, 9))
 
@@ -72,7 +72,7 @@ def _identity(pair: Pair) -> list[str]:
     return [pair.index.name, pair.index.version or "-", params or "-"]
 
 
-def _counters(pair: Pair, result: PairQuerySetResult) -> list[str]:
+def describe_counters(pair: Pair, result: PairQuerySetResult) -> list[str]:
     """The cells `key_comparisons` and `details`."""
     if pair.counters_withheld:
         differences = [
@@ -95,7 +95,7 @@ def _average(total: int, count: int) -> str:
     return str(whole) if rest == 0 else f"{total / count:.3f}"
 
 
-def _failure(failing: FailingQuery) -> str:
+def describe_failure(failing: FailingQuery) -> str:
     query = f"key {failing.query[0]}"
     if len(failing.query) == 2:
         query = f"keys {failing.query[0]} to {failing.query[1]}"
