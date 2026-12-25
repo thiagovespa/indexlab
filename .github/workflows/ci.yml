@@ -36,7 +36,9 @@ jobs:
           apt-get update
           # The package of clang++-12 is clang-12. The tests also need `cc`.
           apt-get install -y --no-install-recommends ca-certificates g++ "${COMPILER/clang++/clang}"
+          # Under `c++`, and as `g++` or `clang++` for the tests that name a compiler.
           ln -sf "/usr/bin/$COMPILER" /usr/local/bin/c++
+          ln -sf "/usr/bin/$COMPILER" "/usr/local/bin/${COMPILER%-*}"
           c++ --version
         shell: bash
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

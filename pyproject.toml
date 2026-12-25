@@ -26,6 +26,7 @@ dev = ["hatchling>=1.33.0", "jsonschema>=4.25", "pytest>=9.2.0", "pytest-xdist>=
 
 [tool.hatch.build.targets.sdist]
 only-include = [
+  ".github/workflows/ci.yml",
   "baselines", "catalog", "docs", "examples", "include", "native",
   "python", "schemas", "scripts", "tests", "third_party",
 ]
