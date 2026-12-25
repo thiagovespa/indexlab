@@ -7,6 +7,7 @@ import click
 from indexlab import __version__
 from indexlab.errors import IndexlabError
 from indexlab.measure import build_experiment, run_experiment
+from indexlab.store import fetch_dataset, import_dataset
 from indexlab.table import render
 
 _experiment = click.argument("experiment", type=click.Path(path_type=Path))
@@ -54,3 +55,23 @@ def run(experiment: Path) -> None:
     summary, folder = run_experiment(experiment, _progress)
     click.echo(render(summary), nl=False)
     click.echo(f"Results: {folder}", err=True)
+
+
+@main.group()
+def data() -> None:
+    """Get the datasets that do not ship with IndexLab."""
+
+
+@data.command()
+@click.argument("dataset")
+def fetch(dataset: str) -> None:
+    """Download DATASET, check it and generate its query sets."""
+    click.echo(f"Stored: {fetch_dataset(dataset, _progress)}", err=True)
+
+
+@data.command("import")
+@click.argument("dataset")
+@click.argument("file", type=click.Path(path_type=Path))
+def import_(dataset: str, file: Path) -> None:
+    """Store DATASET from FILE, which you downloaded yourself. FILE stays as it is."""
+    click.echo(f"Stored: {import_dataset(dataset, file, _progress)}", err=True)

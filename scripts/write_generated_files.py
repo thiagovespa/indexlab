@@ -26,12 +26,14 @@ def main() -> None:
         (resources.root() / "schemas" / f"{name}.schema.json").write_text(schema_text(name))
 
     generator = build_generator(find_compiler(None))
-    folder = dataset_folder("small_65536")
+    catalog = load_catalog()
+    [small] = [entry for entry in catalog.dataset if entry.name == "small_65536"]
+    folder = dataset_folder(small)
     keys = folder / "keys.bin"
     subprocess.run([generator, "small-dataset", str(SMALL_DATASET_SEED), keys], check=True)
     print(f"small_65536 {file_sha256(keys)}")
-    for entry in load_catalog().query_set:
-        if entry.dataset == "small_65536":
+    for entry in catalog.query_set:
+        if entry.dataset == small.name:
             out = folder / f"{entry.name}.bin"
             generate_query_set(generator, entry, keys, out)
             print(f"{entry.name} {file_sha256(out)}")

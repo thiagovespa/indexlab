@@ -273,6 +273,14 @@ sources = ["my_index.cpp"]
 params = [{ block_size = 64 }, { block_size = 1024 }]
 ```
 
+**A second baseline.** IndexLab also ships a B+tree with its own copy of the keys. Measure it with small and large nodes, so that its node size does not decide the comparison. `node_bytes` is a power of two from 64 to 65536, and 256 by default.
+
+```toml
+[[index]]
+name = "btree"
+params = [{ node_bytes = 256 }, { node_bytes = 4096 }]
+```
+
 **No counters.** To measure time only, write a plain class instead of a template, leave out the `Counters&` arguments, and register it with `INDEXLAB_REGISTER_UNCOUNTED(MyIndex, "my_index", "1.0.0")`. Then add `counters = false` to its `[[index]]` entry.
 
 **Other languages.** An index can be any shared library that exports the C interface in `indexlab/abi.h`. Give the command that builds it, and state the compiler and flags for the table:

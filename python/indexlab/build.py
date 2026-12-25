@@ -20,6 +20,7 @@ from indexlab import resources
 from indexlab.datasets import file_sha256
 from indexlab.errors import IndexlabError
 from indexlab.models import IndexEntry
+from indexlab.resources import home
 
 # One set of flags for the runner, every baseline and every C++ index (AD-6).
 COMPILER_FLAGS = "-std=c++20 -O3 -march=x86-64-v3 -ffp-contract=off -fPIC"
@@ -63,11 +64,6 @@ class BuiltPlugin:
     timed: Path
     counted: Path | None  # None for an index without counters
     log: Path
-
-
-def home() -> Path:
-    configured = os.environ.get("INDEXLAB_HOME")
-    return Path(configured or "~/.local/share/indexlab").expanduser().absolute()
 
 
 def find_compiler(name: str | None) -> Compiler:

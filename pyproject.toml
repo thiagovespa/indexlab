@@ -11,6 +11,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE", "third_party/nlohmann/LICENSE.MIT"]
 requires-python = ">=3.12"
 dependencies = [
+  "backports.zstd>=1.9.0,<2; python_version < '3.14'",
   "click>=8.5.1,<9",
   "cmake>=4.5.1,<5",
   "ninja>=1.13.2,<2",

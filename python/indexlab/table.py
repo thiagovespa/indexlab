@@ -5,12 +5,31 @@ from indexlab.models import FailingQuery, Pair, PairQuerySetResult, Summary
 # What the runner writes before each pass. No answer can be this large.
 _NOT_WRITTEN = 2**64 - 1
 
-NOTES = [
+_NOTES = [
     "Queries are independent: an index finishes one query before it starts the next.",
     "A range time covers finding both ends of the range. It covers no scan of the keys between them.",
     "Times are per query, over the measured passes. Counters are averages per query, from separate runs.",
     "Peak memory is that of the whole process, including the keys and the query sets.",
 ]
+
+
+_LEAVES_NOTE = (
+    "The leaves of btree store no position per key. A lookup computes it from the position of "
+    "the first key of the leaf."
+)
+
+
+def notes(summary: Summary) -> list[str]:
+    """What a reader must know to compare the numbers fairly."""
+    nodes = []
+    for pair in summary.pairs:
+        counted = any("node_accesses" in (r.counters or {}) for r in pair.results or [])
+        if pair.node and (counted or pair.counters_withheld):
+            name = " ".join([pair.index.name, *_params(pair)])
+            nodes.append(f"Node of {name}: {pair.node.description}, {pair.node.bytes:,} bytes.")
+    own = {(pair.index.implementation, pair.index.name) for pair in summary.pairs}
+    leaves = [_LEAVES_NOTE] if ("indexlab", "btree") in own else []
+    return [*dict.fromkeys(nodes), *leaves, *_NOTES]
 
 
 def render(summary: Summary) -> str:
@@ -25,7 +44,7 @@ def render(summary: Summary) -> str:
             f"Fingerprint of {covered} of {len(summary.pairs)} results of the experiment:",
         ]
         lines += [summary.fingerprint]
-    lines += ["", *NOTES]
+    lines += ["", *notes(summary)]
     return "\n".join(lines) + "\n"
 
 
@@ -85,8 +104,11 @@ def _dataset(pairs: list[Pair], built_by_author: set[str]) -> list[str]:
 
 
 def _identity(pair: Pair) -> list[str]:
-    params = " ".join(f"{name}={value}" for name, value in pair.index.params.items())
-    return [pair.index.name, pair.index.version or "-", params or "-"]
+    return [pair.index.name, pair.index.version or "-", " ".join(_params(pair)) or "-"]
+
+
+def _params(pair: Pair) -> list[str]:
+    return [f"{name}={value}" for name, value in pair.index.params.items()]
 
 
 def describe_counters(pair: Pair, result: PairQuerySetResult) -> list[str]:

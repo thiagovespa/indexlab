@@ -11,7 +11,8 @@ from pathlib import Path
 
 import jsonschema
 import pytest
-from conftest import COMPILER, INDEXES, REPOSITORY, index
+from conftest import COMPILER, INDEXES, REPOSITORY, Run, index
+from indexlab.build import baselines as shipped_baselines
 from indexlab.measure import build_experiment
 
 SMALL = REPOSITORY / "catalog" / "small_65536"
@@ -32,11 +33,57 @@ def test_example_index_and_binary_search_pass(examples):
     assert len(examples.rows("my_index")) == 3
 
 
-def test_binary_search_matches_the_golden_counters(examples):
-    golden = tomllib.loads((SMALL / "golden_counters.toml").read_text())["binary_search"]
-    results = examples.pair("binary_search")["results"]
-    assert {r["query_set"]: r["counters"] for r in results} == golden
-    assert "17" in examples.rows("point_20k", "binary_search")[0]
+@pytest.fixture(scope="session")
+def baselines(run_indexes) -> Run:
+    """Every shipped baseline, with the parameters of the golden counters."""
+    nodes = "params = [{ node_bytes = 256 }, { node_bytes = 4096 }]"
+    return run_indexes('name = "binary_search"', f'name = "btree"\n{nodes}')
+
+
+def test_baselines_match_the_golden_counters(baselines):
+    golden = tomllib.loads((SMALL / "golden_counters.toml").read_text())
+    assert {name.split()[0] for name in golden} == set(shipped_baselines())
+    measured = {}
+    for pair in baselines.summary["pairs"]:
+        assert pair["outcome"] == "passed"
+        params = [f"{name}={value}" for name, value in pair["index"]["params"].items()]
+        name = " ".join([pair["index"]["name"], *params])
+        measured[name] = {r["query_set"]: r["counters"] for r in pair["results"]}
+    assert measured == golden
+    assert "17" in baselines.rows("point_20k", "binary_search")[0]
+
+
+def test_btree_has_one_row_per_node_size(baselines):
+    for node_bytes, visits in (("256", "4"), ("4096", "2")):
+        params = f"node_bytes={node_bytes}"
+        [row] = baselines.rows("point_20k", "btree", params)
+        assert row[-1] == f"node_accesses={visits}"
+        assert len(baselines.rows("range_10k", "btree", params)) == 1
+        [pair] = [
+            p
+            for p in baselines.summary["pairs"]
+            if p["index"]["params"] == {"node_bytes": node_bytes}
+        ]
+        assert pair["size_in_bytes"] >= 524_288  # its own copy of every key
+        size = f"{int(node_bytes):,} bytes"
+        node = f"Node of btree {params}: one leaf or inner node of the tree, {size}."
+        assert baselines.stdout.count(node) == 1
+
+
+def test_only_the_btree_brings_its_statement(baselines, examples):
+    statement = "The leaves of btree store no position per key."
+    assert baselines.stdout.count(statement) == 1
+    assert statement not in examples.stdout and "Node of" not in examples.stdout
+
+
+def test_btree_refuses_other_node_sizes(run_indexes):
+    sizes = [0, 32, 100, 131072]
+    params = ", ".join(f"{{ node_bytes = {size} }}" for size in sizes)
+    run = run_indexes(f'name = "btree"\nparams = [{params}]')
+    for size, pair in zip(sizes, run.summary["pairs"], strict=True):
+        assert pair["outcome"] == "not_run"
+        assert pair["reason"].startswith("invalid_param: node_bytes must be a power of two")
+        assert pair["reason"].endswith(f"not {size}")
 
 
 def test_example_index_matches_a_count_made_by_hand(examples):
@@ -310,7 +357,7 @@ def test_a_changed_header_is_compiled_again(command, tmp_path):
 @pytest.mark.parametrize(
     ("entry", "message"),
     [
-        ('name = "btree"', "is not a baseline of IndexLab (binary_search)"),
+        ('name = "skip_list"', "is not a baseline of IndexLab (binary_search, btree)"),
         ('name = "absent"\nsources = ["absent.cpp"]', "no source file"),
         (index("demo", 'compiler = "x"'), "go together"),
         ('name = "binary_search"\ncounters = false', "is a baseline of IndexLab and has counters"),

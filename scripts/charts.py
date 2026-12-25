@@ -11,7 +11,7 @@ from html import escape
 from pathlib import Path
 
 from indexlab.models import Pair, PairQuerySetResult, Summary
-from indexlab.table import NOTES, describe_counters, describe_failure, own_builds
+from indexlab.table import describe_counters, describe_failure, notes, own_builds
 
 STYLE = """
 body { background: var(--background, light-dark(#fff, #191919)); margin: 0;
@@ -72,7 +72,7 @@ def page(summary: Summary) -> str:
         body += _dataset(
             [pair for pair in summary.pairs if pair.dataset == dataset], own_builds(summary)
         )
-    body += ["<h2>Notes</h2>", *(f'<p class="quiet">{escape(note)}</p>' for note in NOTES)]
+    body += ["<h2>Notes</h2>", *(f'<p class="quiet">{escape(note)}</p>' for note in notes(summary))]
     return (
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width">'

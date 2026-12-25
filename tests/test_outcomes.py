@@ -368,7 +368,7 @@ def test_memory_needed_grows_with_the_dataset(monkeypatch):
 def test_unusable_data(run_here, tmp_path, monkeypatch, file, reason, damage):
     folder = tmp_path / "small_65536"
     shutil.copytree(REPOSITORY / "catalog" / "small_65536", folder)
-    monkeypatch.setattr(datasets, "dataset_folder", lambda name: tmp_path / name)
+    monkeypatch.setattr(datasets, "dataset_folder", lambda entry: tmp_path / entry.name)
     if damage == "missing":
         (folder / file).unlink()
     else:

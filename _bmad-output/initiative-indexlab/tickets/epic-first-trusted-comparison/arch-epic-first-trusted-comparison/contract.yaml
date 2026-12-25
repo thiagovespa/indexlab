@@ -224,7 +224,7 @@ catalog:
   format: "TOML"
   fields:
     schema_version: "integer, 1"
-    dataset[]: {name: string, version: string, "source_url?": string, compression: "none | zstd", "upstream_md5?": string, sha256: string, key_count: integer, license: string, derivation: string}
+    dataset[]: {name: string, version: string, "source_url?": string, "page_url?": "string, the page where a person downloads the file; goes with source_url", compression: "none | zstd", "upstream_md5?": string, sha256: string, key_count: integer, license: string, derivation: string}
     query_set[]: {name: string, version: string, dataset: string, kind: point | range, count: integer, seed: integer, max_matches: integer, "range_width?": "integer, keys from low to high position, both included", sha256: string}
 
 query_set_file:

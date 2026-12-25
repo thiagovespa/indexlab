@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "../../baselines/btree/btree.cpp"
 #include "../common/sha256.h"
 #include "../generators/generate.h"
 #include "../generators/random.h"
@@ -111,4 +112,61 @@ TEST_CASE("query sets skip crowded keys and carry the ground truth") {
   CHECK_THROWS(generate_query_set(keys, {QueryKind::kPoint, 1, 1, 3, 12}));
   const std::vector<uint64_t> crowded(8, 5);
   CHECK_THROWS(generate_query_set(crowded, {QueryKind::kPoint, 1, 1, 3, 1}));
+}
+
+TEST_CASE("query sets draw every distinct key equally often, up to 100 matches") {
+  // 20 distinct keys, 10 to 200. The key of 1 match stands for the 16 keys like it.
+  const std::map<uint64_t, uint64_t> crowded = {{40, 50}, {80, 100}, {120, 101}, {160, 1000}};
+  std::vector<uint64_t> keys;
+  for (uint64_t key = 10; key <= 200; key += 10) {
+    keys.insert(keys.end(), crowded.contains(key) ? crowded.at(key) : 1, key);
+  }
+  std::map<uint64_t, int> drawn;
+  const QuerySet points = generate_query_set(keys, {QueryKind::kPoint, 100'000, 7, 100, 1});
+  for (const uint64_t key : points.queries) ++drawn[key];
+  CHECK(drawn.size() == 18);
+  CHECK_FALSE((drawn.contains(120) || drawn.contains(160)));
+  CHECK(drawn.at(80) > 0);
+  CHECK(drawn.at(40) > 0.9 * drawn.at(10));
+  CHECK(drawn.at(40) < 1.1 * drawn.at(10));
+
+  std::map<uint64_t, int> low, high;
+  const QuerySet ranges = generate_query_set(keys, {QueryKind::kRange, 100'000, 7, 100, 3});
+  for (uint64_t i = 0; i < ranges.count; ++i) {
+    ++low[ranges.queries[2 * i]];
+    ++high[ranges.queries[2 * i + 1]];
+  }
+  for (const auto& ends : {low, high}) {
+    CHECK(ends.contains(80));
+    CHECK_FALSE((ends.contains(120) || ends.contains(160)));
+  }
+}
+
+TEST_CASE("a node of the B+tree takes 256 bytes by default") {
+  const std::vector<uint64_t> keys = {1, 2, 3};
+  const BTree<indexlab::detail::Counters> tree(keys, indexlab::Params(nullptr, 0));
+  CHECK(tree.node_info().bytes == 256);
+}
+
+TEST_CASE("the B+tree answers correctly whatever its last nodes hold") {
+  // Around full leaves (6 and 30 keys) and full inner nodes (4 and 16 children).
+  for (const uint64_t count : {0, 1, 5, 6, 7, 23, 24, 25, 30, 31, 95, 96, 97, 102, 385, 480, 481,
+                               510, 511, 7680, 7681}) {
+    for (const uint64_t copies : {1, 3, 40}) {
+      std::vector<uint64_t> keys(count);
+      for (uint64_t i = 0; i < count; ++i) keys[i] = 10 + i / copies * 2;
+      if (count > 0) keys.back() = UINT64_MAX;
+      for (const char* node_bytes : {"64", "256", "4096"}) {
+        const indexlab_param param{"node_bytes", node_bytes};
+        const BTree<indexlab::detail::Counters> tree(keys, indexlab::Params(&param, 1));
+        std::vector<uint64_t> queries = {0, 1, UINT64_MAX - 1, UINT64_MAX};
+        for (const uint64_t key : keys) queries.insert(queries.end(), {key - 1, key, key + 1});
+        for (const uint64_t query : queries) {
+          indexlab::detail::Counters counters(0);
+          const auto truth = std::ranges::lower_bound(keys, query) - keys.begin();
+          REQUIRE(tree.lower_bound(query, counters) == static_cast<uint64_t>(truth));
+        }
+      }
+    }
+  }
 }

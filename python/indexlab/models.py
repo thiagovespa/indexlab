@@ -312,13 +312,22 @@ class Summary(Model):
 class CatalogDataset(Model):
     name: str
     version: str
+    # The address of the file, and of the page where a person can download it. A dataset
+    # without them ships with IndexLab.
     source_url: str | None = None
+    page_url: str | None = None
     compression: Literal["none", "zstd"]
     upstream_md5: str | None = None
     sha256: Sha256
     key_count: Positive
     license: str
     derivation: str
+
+    @model_validator(mode="after")
+    def _source_has_a_page(self):
+        if (self.source_url is None) != (self.page_url is None):
+            raise ValueError("source_url and page_url go together")
+        return self
 
 
 class CatalogQuerySet(Model):
