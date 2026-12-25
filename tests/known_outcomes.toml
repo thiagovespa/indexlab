@@ -1,0 +1,24 @@
+# CI prints the table of this experiment. The tests check the same indexes.
+schema_version = 1
+name = "known_outcomes"
+
+[[dataset]]
+name = "small_65536"
+version = "1"
+query_sets = [{ name = "point_20k", version = "1" }, { name = "range_10k", version = "1" }]
+
+[[index]]
+name = "binary_search"
+
+[[index]]
+name = "btree"
+params = [{ node_bytes = 256 }, { node_bytes = 4096 }]
+
+[[index]]
+name = "broken_index"
+sources = ["../examples/broken_index.cpp"]
+
+[[index]]
+name = "fails"
+sources = ["indexes/fails.cpp"]
+params = [{ fault = "crash" }]

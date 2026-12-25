@@ -10,6 +10,8 @@ You need:
 - Python 3.12 or later, with `venv` and `pip`
 - a C++20 compiler, available as `c++`
 
+IndexLab is tested on every change, on another machine. The oldest versions it tests are GCC 10, Clang 12 and Python 3.12.
+
 ```bash
 python3 --version
 c++ --version

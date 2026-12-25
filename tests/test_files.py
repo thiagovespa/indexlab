@@ -264,6 +264,23 @@ def test_guide_holds_the_example_files():
     assert first + "\n" + second == VALID
 
 
+def test_guide_states_the_oldest_versions_of_ci():
+    ci = (REPOSITORY / ".github" / "workflows" / "ci.yml").read_text()
+    guide = (REPOSITORY / "docs" / "author-guide.md").read_text()
+
+    def oldest(pattern: str) -> str:
+        found = re.findall(pattern, ci)
+        return min(found, key=lambda version: [int(part) for part in version.split(".")])
+
+    gcc, clang = oldest(r"compiler: g\+\+-(\d+)"), oldest(r"compiler: clang\+\+-(\d+)")
+    python = oldest(r'python: "([\d.]+)"')
+    assert (
+        f"The oldest versions it tests are GCC {gcc}, Clang {clang} and Python {python}." in guide
+    )
+    assert f"- Python {python} or later" in guide
+    assert f'requires-python = ">={python}"' in (REPOSITORY / "pyproject.toml").read_text()
+
+
 def test_package_holds_every_file_a_run_needs(tmp_path):
     command = [sys.executable, "-m", "hatchling", "build", "-t", "wheel", "-d", str(tmp_path)]
     subprocess.run(command, cwd=REPOSITORY, check=True, capture_output=True)

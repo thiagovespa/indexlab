@@ -40,6 +40,16 @@ def baselines(run_indexes) -> Run:
     return run_indexes('name = "binary_search"', f'name = "btree"\n{nodes}')
 
 
+def by_path(counters: dict) -> dict[str, int]:
+    """Every value under its index, query set and counter name."""
+    return {
+        f"{index}, {query_set}, {counter}": value
+        for index, query_sets in counters.items()
+        for query_set, named in query_sets.items()
+        for counter, value in named.items()
+    }
+
+
 def test_baselines_match_the_golden_counters(baselines):
     golden = tomllib.loads((SMALL / "golden_counters.toml").read_text())
     assert {name.split()[0] for name in golden} == set(shipped_baselines())
@@ -49,7 +59,13 @@ def test_baselines_match_the_golden_counters(baselines):
         params = [f"{name}={value}" for name, value in pair["index"]["params"].items()]
         name = " ".join([pair["index"]["name"], *params])
         measured[name] = {r["query_set"]: r["counters"] for r in pair["results"]}
-    assert measured == golden
+    golden, measured = by_path(golden), by_path(measured)
+    differences = [
+        f"{path}: golden {golden.get(path)}, measured {measured.get(path)}"
+        for path in sorted(golden | measured)
+        if golden.get(path) != measured.get(path)
+    ]
+    assert not differences, "\n".join(differences)
     assert "17" in baselines.rows("point_20k", "binary_search")[0]
 
 

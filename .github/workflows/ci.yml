@@ -1,0 +1,52 @@
+# Checks every pushed change on a machine that is not the author's: the counters of the
+# baselines against their golden values, and the outcomes of indexes known to fail.
+# Times are never compared, because shared machines are too noisy.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.compiler }}, Python ${{ matrix.python }}
+    # A pull request from this repository has run as a push already.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest versions are stated in docs/author-guide.md, and a test compares them.
+        include:
+          - { image: "ubuntu:22.04", compiler: g++-10, python: "3.12" }
+          - { image: "ubuntu:22.04", compiler: clang++-12, python: "3.12" }
+          - { image: "ubuntu:26.04", compiler: g++-16, python: "3.14" }
+          - { image: "ubuntu:26.04", compiler: clang++-21, python: "3.14" }
+    steps:
+      - name: Install the compiler
+        env:
+          COMPILER: ${{ matrix.compiler }}
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          # The package of clang++-12 is clang-12. The tests also need `cc`.
+          apt-get install -y --no-install-recommends ca-certificates g++ "${COMPILER/clang++/clang}"
+          ln -sf "/usr/bin/$COMPILER" /usr/local/bin/c++
+          c++ --version
+        shell: bash
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync
+      - name: Show the baselines, a broken index and a crashing index
+        run: uv run indexlab run tests/known_outcomes.toml
+      - name: Compare the counters and outcomes, and run every other test
+        run: uv run pytest -n auto
