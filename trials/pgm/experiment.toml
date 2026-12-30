@@ -1,0 +1,31 @@
+schema_version = 1
+name = "pgm_trial"
+
+[[dataset]]
+name = "small_65536"
+version = "1"
+query_sets = [
+  { name = "point_20k", version = "1" },
+  { name = "range_10k", version = "1" },
+]
+
+[[index]]
+name = "binary_search"
+
+[[index]]
+name = "pgm_original"
+sources = ["pgm_original.cpp"]
+include_dirs = ["include", "upstream/include"]
+counters = false
+params = [
+  { epsilon = 16 }, { epsilon = 64 }, { epsilon = 256 },
+  { epsilon = 16, window_search = "sdk" },
+  { epsilon = 64, window_search = "sdk" },
+  { epsilon = 256, window_search = "sdk" },
+]
+
+[[index]]
+name = "pgm"
+sources = ["pgm.cpp"]
+include_dirs = ["include", "upstream/include"]
+params = [{ epsilon = 16 }, { epsilon = 64 }, { epsilon = 256 }]

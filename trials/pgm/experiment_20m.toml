@@ -1,0 +1,36 @@
+schema_version = 1
+name = "pgm_trial_20m"
+
+[[dataset]]
+name="clustered"
+version="1"
+query_sets=[{name="point_1m",version="1"},{name="range_200k",version="1"}]
+
+[[dataset]]
+name="uniform"
+version="1"
+query_sets=[{name="point_1m",version="1"},{name="range_200k",version="1"}]
+
+[[index]]
+name = "binary_search"
+
+[[index]]
+name = "pgm_original"
+sources = ["pgm_original.cpp"]
+include_dirs = ["include", "upstream/include"]
+counters = false
+params = [
+  { epsilon = 16 }, { epsilon = 64 }, { epsilon = 256 },
+  { epsilon = 16, window_search = "sdk" },
+  { epsilon = 64, window_search = "sdk" },
+  { epsilon = 256, window_search = "sdk" },
+]
+
+[[index]]
+name = "pgm"
+sources = ["pgm.cpp"]
+include_dirs = ["include", "upstream/include"]
+params = [{ epsilon = 16 }, { epsilon = 64 }, { epsilon = 256 }]
+
+[[index]]
+name="btree"

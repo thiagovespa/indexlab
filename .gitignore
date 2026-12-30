@@ -15,3 +15,6 @@ __pycache__/
 .ruff_cache/
 dist/
 /runs/
+
+# The original PGM-index, cloned by hand for the trial
+/trials/pgm/upstream
