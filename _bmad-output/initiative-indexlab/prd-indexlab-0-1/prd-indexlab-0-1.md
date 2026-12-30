@@ -1,10 +1,10 @@
 ---
 title: "IndexLab 0.1 PRD"
 template: prd
-version: 1.5.0
+version: 1.5.1
 status: final
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-30
 sources:
   - _bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/brief-indexlab-2026-09-25.md
   - _bmad-output/initiative-indexlab/brief-indexlab-2026-09-25/addendum.md
@@ -166,7 +166,6 @@ These two go to release 0.2. They get their own requirements and OKRs then.
 
 | ID | Question | Settled by | Needed by |
 |---|---|---|---|
-| OQ-1 | **Cost of an instrumented PGM-index:** how much work is it? | The author, with a short trial | Before E02 starts |
 | OQ-4 | **SOSD licensing:** under which terms are the datasets published? DataCite lists them as CC0, and the Dataverse page still has to confirm it. IndexLab reuses none of SOSD's code, which is GPL-3.0. | The author | Before E01 ships a dataset |
 | OQ-5 | **The paper to repeat:** which published comparison of one-dimensional indexes does OKR-2 use? It has to be read-only and share datasets and baselines with 0.1. | The author | Before E03 starts |
 | OQ-6 | **Smaller set for reviewers:** 0.1 is designed for a machine with 16 GB of memory. Is a smaller set also offered for a quick reproduction? | E03 | When E03 starts |
@@ -175,6 +174,10 @@ The [0.1 architecture](../arch-spine-indexlab-0-1/arch-spine-indexlab-0-1.md) se
 
 - **Identical counters across machines (OQ-2):** 0.1 promises them on Linux x86-64. Each report carries a fingerprint that another machine can check.
 - **Core language (OQ-3):** C++20. An index can use any native language that exports the C interface.
+
+A [short trial](../../../trials/pgm/README.md) settled a third on 2026-12-30:
+
+- **Cost of an instrumented PGM-index (OQ-1):** little work. The instrumented version inherits from the original and writes only the search again, with counters, in about 20 lines.
 
 | Risk | What is being done |
 |---|---|

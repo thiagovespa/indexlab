@@ -131,13 +131,14 @@ footer{padding:24px 24px 56px;color:var(--soft);font-size:.92rem}
 
 <section id="open"><h2>Still to decide</h2>
 <div class="wrap" tabindex="0" role="region" aria-label="Open questions table"><table><thead><tr><th scope="col">Question</th><th scope="col">Settled by</th><th scope="col">Needed</th></tr></thead><tbody>
-<tr data-e="2"><td>OQ-1: How much work is an instrumented PGM-index?</td><td>The author, with a short trial</td><td>Before E02 starts</td></tr>
 <tr data-e="1"><td>OQ-4: Under which terms are the SOSD datasets published? DataCite lists them as CC0, and the Dataverse page still has to confirm it. IndexLab reuses none of SOSD's code, which is GPL-3.0.</td><td>The author</td><td>Before E01 ships a dataset</td></tr>
 <tr data-e="3"><td>OQ-5: Which published comparison of one-dimensional indexes does OKR-2 repeat? It has to be read-only and share datasets and baselines with 0.1.</td><td>The author</td><td>Before E03 starts</td></tr>
 <tr data-e="3"><td>OQ-6: 0.1 is designed for a machine with 16 GB of memory. Is a smaller set also offered for a quick reproduction?</td><td>E03</td><td>When E03 starts</td></tr>
 </tbody></table></div>
 <h3 style="margin-top:22px">Settled by the architecture</h3>
-<ul><li><strong>Identical counters across machines (OQ-2):</strong> 0.1 promises them on Linux x86-64. Each report carries a fingerprint that another machine can check.</li><li><strong>Core language (OQ-3):</strong> C++20. An index can use any native language that exports the C interface.</li></ul></section>
+<ul><li><strong>Identical counters across machines (OQ-2):</strong> 0.1 promises them on Linux x86-64. Each report carries a fingerprint that another machine can check.</li><li><strong>Core language (OQ-3):</strong> C++20. An index can use any native language that exports the C interface.</li></ul>
+<h3 style="margin-top:22px">Settled by a short trial</h3>
+<ul><li><strong>Cost of an instrumented PGM-index (OQ-1):</strong> little work. The instrumented version inherits from the original and writes only the search again, with counters, in about 20 lines.</li></ul></section>
 
 <section id="risks" style="border:0"><h2>Risks</h2>
 <dl class="rows">

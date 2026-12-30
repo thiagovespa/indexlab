@@ -43,10 +43,15 @@ These ratios are in the Good band of OKR-4 (within 2x). OKR-4 itself is read on 
 2. **The largest 64-bit key is reserved.** The original refuses it, and `small_65536` holds it 60 times. The adapters keep those keys out of the index and answer them directly.
 3. **Epsilon is a template parameter.** Only values compiled in can be used. The trial has 16, 64 and 256.
 
+## Decisions made
+
+The author decided on 2026-12-30:
+
+- The instrumented version inherits from the original.
+- The original searches its window with `std::lower_bound`, as its documentation shows.
+
 ## Decisions left
 
-- Is a class that inherits from the original accepted as "IndexLab's own instrumented version"? The brief describes an implementation of our own.
-- Which search does the original use in its window: `std::lower_bound`, or the SDK's?
 - What is a node? Here it is one segment whose line is followed, so `node_accesses` is the number of levels. The segments passed over in a level count as key comparisons only.
 - Which values of epsilon?
 

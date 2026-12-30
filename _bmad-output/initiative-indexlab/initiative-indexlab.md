@@ -80,7 +80,7 @@ Counter-metric for OKR-2: reviewer objections to IndexLab itself, as an unknown 
 - Decision: 2026-12-24, OKR-4 is read on `wiki` to close E02, and on all four SOSD datasets before the release.
 - Decision: 2026-12-24, E01 owns range queries and CI, with a small dataset of its own. E03 owns the repeated published comparison, the reference container and the hosting of the reduced `books` and `osm` files.
 - Decision: 2026-12-24, IndexLab is described as a Python package and CLI, because 0.1 has no in-process Python bindings.
-- Open question: OQ-1, how much work is an instrumented PGM-index? Owner: the author, with a short trial, before E02 starts.
+- Decision (2026-12-30): OQ-1 is answered. An instrumented PGM-index is little work, because it inherits from the original. Details in epic-learned-baselines.
 - Open question: OQ-4, does the Dataverse page confirm the CC0 terms that DataCite lists for SOSD? Owner: the author, before E01 ships a dataset.
 - Open question: OQ-5, which published comparison does OKR-2 repeat? Owner: the author, before E03 starts.
 - Open question: OQ-6, is a smaller dataset also offered for a quick reproduction? Owner: E03, when it starts.

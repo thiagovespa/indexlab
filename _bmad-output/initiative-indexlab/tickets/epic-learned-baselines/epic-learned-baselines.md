@@ -60,7 +60,10 @@ An index author compares their index with the learned baselines that reviewers e
 
 ## Notes
 
-- Open question: OQ-1, how much work is an instrumented PGM-index? Owner: the author, with a short trial, before this epic starts.
+- Decision (2026-12-30, the author): OQ-1 is answered. An instrumented PGM-index is little work: about 20 lines for the search and about 100 for the adapters. Trial: `trials/pgm/README.md`.
+- Decision (2026-12-30, the author): the instrumented PGM-index inherits from the original and reuses its builder and segments. Only the search is written again, with counters. This counts as the instrumented version of IndexLab that the brief describes.
+- Decision (2026-12-30, the author): in the comparison, the original PGM-index searches its predicted window with `std::lower_bound`, as its documentation shows. The instrumented version uses the search of the SDK (AD-8), so OKR-4 includes the difference between the two routines.
+- Finding (trial): the window of the original can miss the answer. With 200 million evenly spaced keys and epsilon 16, 29% of the windows missed. The original also refuses the largest 64-bit key, which `small_65536` holds.
 - Open question: Does the pinned RMI commit build with Rust 1.99.1, and does its training stay under 8 GB? Owner: this epic, as its first task.
 - Open question: Which PGM-index error bounds and RMI models are compared? Owner: this epic; the paper chosen in OQ-5 informs it.
 - Open question: What do the adapters do when the predicted window misses the answer? Owner: this epic, at the first oracle run on `wiki`.
